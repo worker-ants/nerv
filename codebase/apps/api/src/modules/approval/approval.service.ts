@@ -1060,7 +1060,8 @@ export class ApprovalService {
    * **변경 요청으로 보낸 발견**(2026-10-16 · 사람 결정 · REQ-API-334) — CR 카드(스펙 결재)와 그 CR 의 planner 카드(에스컬레이션)가
    * "구현이 스펙을 바꿨다" 의 출처를 보인다: 그 CR 로 보낸 발견마다 제목 · 심각도 · 커밋. 끝난 카드에도 준다(무엇이 그 CR 을
    * 열었는지는 결정 뒤에도 사실이다). planner 카드에는 초안이 아직 승인본과 같은지(`escalation_cr_unchanged`)도 준다 — 그동안은
-   * 검토를 요청할 수 없다(REQ-API-333).
+   * 검토를 요청할 수 없다(REQ-API-333). 초안 버전의 id 도 준다 — 고친 초안이면 카드에서 바로 검토를 요청한다(2026-12-03 ·
+   * REQ-API-360). 검토 중인 CR 의 planner 카드는 목록에서 빠지므로 그 상태의 단추는 없다.
    */
   private async withDriftFindings(cards: Record<string, unknown>[]): Promise<void> {
     for (const card of cards) {
@@ -1079,12 +1080,14 @@ export class ApprovalService {
         commit_sha: string | null;
         unchanged: boolean;
         spec_key: string;
+        version_id: string;
         version_no: number;
         base_version_no: number;
       }>(sql`
         SELECT DISTINCT ON (f.id) f.id, f.title, f.severity::text AS severity, f.status::text AS status,
                coalesce(r.commit_sha, rs.head_sha) AS commit_sha,
                (d.content_hash = b.content_hash) AS unchanged, s.key AS spec_key,
+               d.id AS version_id,
                d.version_no, b.version_no AS base_version_no
           FROM change_request c
           JOIN spec s ON s.id = c.spec_id
@@ -1110,6 +1113,7 @@ export class ApprovalService {
         card['escalation_cr_unchanged'] = first.unchanged;
         card['escalation_cr_spec_key'] = first.spec_key;
         card['escalation_cr_version_no'] = Number(first.version_no);
+        card['escalation_cr_version_id'] = first.version_id;
         card['escalation_cr_base_version_no'] = Number(first.base_version_no);
       }
     }

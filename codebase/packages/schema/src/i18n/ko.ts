@@ -1793,10 +1793,11 @@ export const ko = {
   'inbox.esc.resolution.spec_change': '스펙 정정',
   'inbox.esc.resolution.change_request': '변경 요청으로 보냄',
   'inbox.esc.resolution.withdrawn': '변경 요청 철회',
-  'inbox.esc.cr_title': '구현이 스펙을 바꿨습니다. 스펙 갱신을 승인하시겠습니까?',
+  'inbox.esc.cr_title': '구현이 스펙을 바꿨습니다. 스펙 초안을 고쳐 검토를 요청하세요.',
   'inbox.esc.cr_unchanged':
     '초안이 아직 승인본과 같아 검토를 요청할 수 없습니다. 스펙을 고친 뒤 검토를 요청하세요.',
   'inbox.esc.cr_changed': '초안이 고쳐졌습니다. 검토를 요청하면 결재가 시작됩니다.',
+  'inbox.esc.cr_open_approval': '스펙 승인 카드 열기',
   'inbox.esc.cr_edit': '초안 고치기',
   'inbox.esc.cr_open': '변경 요청 보기',
   'inbox.esc.cr_reject': '변경 요청 거절',

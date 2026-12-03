@@ -1806,10 +1806,12 @@ export const en = {
   'inbox.esc.resolution.spec_change': 'Spec fix',
   'inbox.esc.resolution.change_request': 'Sent to a change request',
   'inbox.esc.resolution.withdrawn': 'Change request withdrawn',
-  'inbox.esc.cr_title': 'The implementation changed the spec — approve the spec update?',
+  'inbox.esc.cr_title':
+    'The implementation changed the spec. Revise the spec draft and request a review.',
   'inbox.esc.cr_unchanged':
     'The draft is still the same as the approved version, so a review cannot be requested yet. Edit the spec, then request a review.',
   'inbox.esc.cr_changed': 'The draft has been edited. Request a review to start the approval.',
+  'inbox.esc.cr_open_approval': 'Open the spec approval card',
   'inbox.esc.cr_edit': 'Edit the draft',
   'inbox.esc.cr_open': 'Open the change request',
   'inbox.esc.cr_reject': 'Reject change request',

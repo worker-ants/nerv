@@ -666,6 +666,12 @@ describe('발견을 변경 요청으로 보낸다 (REQ-API-333 · 338 · E19-S02
     // 고친 초안이라 카드는 "검토를 요청할 수 있다" 를 말한다
     const card = (await inboxOf(planner)).items.find((c) => c['subject_type'] === 'escalation');
     expect(card).toMatchObject({ escalation_cr_unchanged: false });
+    // 카드에서 바로 검토를 요청할 초안 — 그 CR 이 제안한 버전이다(REQ-API-360)
+    const { rows: proposed } = await pool.query<{ id: string }>(
+      `SELECT proposed_version_id AS id FROM change_request WHERE key = $1`,
+      [crKey],
+    );
+    expect(card?.['escalation_cr_version_id']).toBe(proposed[0]!.id);
   });
 });
 

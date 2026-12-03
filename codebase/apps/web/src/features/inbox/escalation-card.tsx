@@ -6,6 +6,8 @@
 //
 // 변경 요청으로 보낸 카드(유형 `cr`)는 모양이 다르다: "구현이 스펙을 바꿨다" 를 알리는 planner 의 카드이고, 결정은 그 CR 의 결말이다
 // (초안을 고쳐 검토를 요청하거나 · 변경 요청을 거절한다). 초안이 아직 승인본과 같으면 검토를 요청할 수 없다는 것을 보인다.
+// 승인은 이 카드에서 하지 않는다 — 검토를 요청하면 생기는 스펙 승인 카드에서 한다. 그래서 고친 초안이면 거절 옆에 [검토 요청]을 둔다
+// (2026-12-03 · REQ-WEB-343). 전에는 거절 하나만 있어 승인할 방법을 알 수 없었다. 검토 중이면 이 카드는 목록에서 빠진다.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -185,7 +187,46 @@ export function EscalationCard({
     },
     onError: onApiError,
   });
-  const busy = grace.pending !== null || decide.isPending || toCr.isPending || rejectCr.isPending;
+
+  /**
+   * **초안의 검토 요청**(EP-SPEC-10 · REQ-WEB-343) — 스펙 화면의 [검토 요청]과 같은 호출이다. 사전 검토 · 권한 · 바꾼 것이 없는
+   * 초안은 서버가 판정한다(D-05). 결재가 시작되면 스펙 승인 카드가 생기고, 토스트가 그 카드로 이동한다
+   */
+  const crVersionId = str(card['escalation_cr_version_id']);
+  const crUnchanged = card['escalation_cr_unchanged'] === true;
+  const submitCr = useMutation({
+    mutationFn: () =>
+      apiFetch<Record<string, unknown>>(
+        `/projects/${proj}/spec-versions/${String(crVersionId)}/submit`,
+        { method: 'POST', body: {}, idempotencyKey: press.take() },
+      ),
+    onSettled: press.release,
+    onSuccess: (result) => {
+      done();
+      const approvalId = typeof result['approval_id'] === 'string' ? result['approval_id'] : null;
+      const gate = result['gate'] as { tier?: string } | undefined;
+      pushToast({
+        tone: 'ok',
+        message:
+          result['status'] === 'approved'
+            ? t('spec.gate_passed', { tier: gate?.tier ?? 'T0' })
+            : t('spec.submit_done'),
+        ...(approvalId === null
+          ? {}
+          : {
+              href: `/inbox?focus=${encodeURIComponent(approvalId)}`,
+              hrefLabel: t('inbox.esc.cr_open_approval'),
+            }),
+      });
+    },
+    onError: onApiError,
+  });
+  const busy =
+    grace.pending !== null ||
+    decide.isPending ||
+    toCr.isPending ||
+    rejectCr.isPending ||
+    submitCr.isPending;
 
   const requireComment = (run: () => void): void => {
     if (comment.trim() === '') {
@@ -404,18 +445,34 @@ export function EscalationCard({
                 onCancel={grace.cancel}
               />
             ) : isCr ? (
-              <Button
-                size="sm"
-                variant="danger"
-                data-testid="escalation-cr-reject"
-                disabled={busy || crKey === null || !canDecide}
-                disabledReason={canDecide ? undefined : (lockReason ?? undefined)}
-                title={t('inbox.esc.cr_reject_hint')}
-                onClick={() => requireComment(() => rejectCr.mutate())}
-                requiresOnline
-              >
-                {t('inbox.esc.cr_reject')}
-              </Button>
+              <>
+                {/* **승인으로 가는 단계**(REQ-WEB-343) — 같은 초안이면 단추 대신 위의 안내가 있다(서버도 409 `cr_unchanged` 로 막는다) */}
+                {!crUnchanged && crVersionId !== null && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    data-testid="escalation-cr-submit"
+                    disabled={busy || !canDecide}
+                    disabledReason={canDecide ? undefined : (lockReason ?? undefined)}
+                    onClick={() => submitCr.mutate()}
+                    requiresOnline
+                  >
+                    {t('spec.submit_review')}
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="danger"
+                  data-testid="escalation-cr-reject"
+                  disabled={busy || crKey === null || !canDecide}
+                  disabledReason={canDecide ? undefined : (lockReason ?? undefined)}
+                  title={t('inbox.esc.cr_reject_hint')}
+                  onClick={() => requireComment(() => rejectCr.mutate())}
+                  requiresOnline
+                >
+                  {t('inbox.esc.cr_reject')}
+                </Button>
+              </>
             ) : (
               <>
                 {DECISIONS.map((pick) => (

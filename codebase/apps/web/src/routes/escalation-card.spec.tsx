@@ -281,6 +281,7 @@ describe('변경 요청으로 보낸 카드 — 구현이 스펙을 바꿨다 (R
     escalation_cr_spec_key: 'SPC-CWC-007',
     escalation_cr_version_no: 5,
     escalation_cr_base_version_no: 4,
+    escalation_cr_version_id: 'v-5',
     cr_findings: [
       {
         id: 'f-1',
@@ -307,8 +308,23 @@ describe('변경 요청으로 보낸 카드 — 구현이 스펙을 바꿨다 (R
       '/p/clemvion/specs/SPC-CWC-007?v=5',
     );
     expect(screen.getByTestId('drift-findings').textContent).toContain(HEAD.slice(0, 12));
-    // 처분 단추는 없다 — 결정은 그 CR 의 결말이다
+    // 처분 단추는 없다 — 결정은 그 CR 의 결말이다. 같은 초안이면 검토 요청 단추도 없다
     expect(screen.queryByTestId('escalation-fix')).toBeNull();
+    expect(screen.queryByTestId('escalation-cr-submit')).toBeNull();
+  });
+
+  it('고친 초안이면 거절 옆에 [검토 요청]이 있고, 누르면 그 초안의 검토를 요청한다 — 사유는 필요 없다 (REQ-WEB-343)', async () => {
+    await renderAlone(<EscalationCard card={{ ...DRIFT, escalation_cr_unchanged: false }} />);
+    expect(screen.getByTestId('escalation-card').textContent).toContain(
+      '스펙 초안을 고쳐 검토를 요청하세요',
+    );
+    expect(screen.getByTestId('escalation-cr-state').textContent).toContain(
+      '검토를 요청하면 결재가 시작됩니다',
+    );
+    expect(screen.getByTestId('escalation-cr-reject')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('escalation-cr-submit'));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({ path: '/projects/clemvion/spec-versions/v-5/submit', body: {} });
   });
 
   it('변경 요청 거절은 사유가 필수이고 그 CR 의 거절로 간다', async () => {
