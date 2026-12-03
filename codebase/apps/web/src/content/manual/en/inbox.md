@@ -241,9 +241,9 @@ Deciding releases a waiting session **right away**, and the session receives the
 
 ### Change requests from the implementation {#drift-change-requests}
 
-A finding sent to a change request shows up in planners' inboxes as a **"The implementation changed the spec"** card — one card per change request. The card shows the change request key, the versions (such as `v3 → v4`), and the **source findings** with their commits.
+A finding sent to a change request shows up in planners' inboxes as a **"The implementation changed the spec. Revise the spec draft and request a review."** card — one card per change request. The card shows the change request key, the versions (such as `v3 → v4`), and the **source findings** with their commits.
 
-The draft starts with the same body as the approved version; a person or an agent decides how to change the spec. **While the draft is still the same as the approved version, a review cannot be requested.** The card says so first, and **Edit the draft** opens that draft. Once you request a review of the edited draft, this card leaves the waiting list and the same change request appears as the spec approval card (the change request card). That card also shows the source findings.
+The draft starts with the same body as the approved version; a person or an agent decides how to change the spec. **While the draft is still the same as the approved version, a review cannot be requested.** The card says so first, and **Edit the draft** opens that draft. **This card has no approve button.** Once the draft is edited, **Request review** appears next to Reject change request; pressing it starts the approval. This card then leaves the waiting list and the same change request appears as the spec approval card (the change request card), where you approve it. That card also shows the source findings.
 
 - When the change request is **approved**, the finding closes as a spec fix (`spec_change`). The evidence is the approved version.
 - **Reject change request** (a reason is required) discards the draft and dismisses the finding. The spec was right, so a **revert task** that undoes the code change is added to the backlog. The task names the finding, the commit, and the change request key, and is assigned to the assignee of the task the finding came from.
