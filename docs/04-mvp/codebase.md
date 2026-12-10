@@ -24,7 +24,7 @@ referenced_by:
 >
 > 문서 버전 v2.35 · 2026-12-10 · HTML 파생본: [codebase.html](../html/codebase.html)
 >
-> v2.35 변경(2026-12-10 — Node 26 으로 올린다, 사람 지시): **새 요구사항 없음 · §6.1 이미지.** Node 를 24 에서 26.15.0 으로 올렸다. REQ-CB-002 에 따라 `.nvmrc` · 루트 `package.json` 의 `engines` · 이미지 세 단계(`node:26.15.0-bookworm-slim`)를 같은 커밋에서 맞췄고, `@types/node` 도 런타임에 맞춰 26 으로 올렸다.
+> v2.35 변경(2026-12-10 — Node 26 으로 올린다, 사람 지시): **새 요구사항 없음 · §4.5 CI · §5.1 · §6.1 이미지.** Node 를 24 에서 26.15.0 으로 올렸다. REQ-CB-002 에 따라 `.nvmrc` · 루트 `package.json` 의 `engines` · 이미지 세 단계(`node:26.15.0-bookworm-slim`)를 같은 커밋에서 맞췄고, `@types/node` 도 런타임에 맞춰 26 으로 올렸다. Node 25 부터 corepack 이 Node 와 함께 오지 않아 이미지 · CI · §5.1 부트스트랩이 `npm install -g corepack@0.37.0` 으로 먼저 설치한다. pnpm 버전의 정본은 그대로 `packageManager` 다.
 
 > v2.34 변경(2026-11-13 — 응답이 방송을 기다리지 않는다, 사람 보고): **REQ-CB-064 신설.** 승인이 자주 느리다는 보고를 일회용 Postgres 에서 쟀다. DB 처리는 받은 요청 한 쪽 60~125ms · 결정 17~56ms였고, 커밋 뒤 방송이 봉투마다 발행을 await 하는 것(시한 1초)이 원인이었다. Valkey 가 접속을 거부하면 이벤트 10건인 변경 요청 승인이 9.3초, 응답하지 않는 주소면 10.1초 걸렸다. `EventService.transact()` 와 알림 파생의 `notification.created` 방송이 발행을 기다리지 않게 바꿨다. 방송은 원래 유실을 허용하므로(D-14) 계약은 그대로다.
 >
@@ -1084,7 +1084,7 @@ jobs:
         with: { fetch-depth: 0 }        # 버전 게이트가 base 와 견준다 — 얕은 클론으로는 부족하다
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }   # Node 버전 정본은 .nvmrc (REQ-CB-002)
-      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm exec tsc -b
       - run: pnpm format:check   # 돌지 않는 검사는 없는 검사다 — 2026-09-02~09-04 에 7개 파일이 실패한 채 커밋을 받았다
@@ -1125,7 +1125,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }
-      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile
       # 서버와 **짝이 맞는** 클라이언트. 낮으면 pg_dump 가 죽거나(구버전) 조용히 skip 된다
       - run: sudo apt-get install -y postgresql-client-18   # (pgdg 저장소 추가는 실물 참조)
       # **설치만으로는 PATH 가 안 바뀐다** — /usr/bin/pg_dump 는 선설치 PG16 클러스터를 보는 래퍼다
@@ -1146,7 +1146,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }
-      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile
       # **호스트 빌드가 필요하다** — L3 스위트가 `@nerv/schema` 의 dist/ 진입점을 import 한다.
       # 컨테이너 빌드는 호스트 dist 를 만들지 않으므로, 없으면 첫 import 에서 죽는다.
       - run: pnpm build
@@ -1189,7 +1189,7 @@ jobs:
 
 ```bash
 git clone <forge>/nerv && cd nerv/codebase   # 모노레포 루트는 codebase/ (REQ-CB-015)
-corepack enable                 # .nvmrc 의 Node LTS + package.json 의 pnpm 버전 사용
+npm install -g corepack@0.37.0 && corepack enable   # Node 25 부터 corepack 이 함께 오지 않는다 · package.json 의 pnpm 버전을 쓴다
 cp .env.example .env            # §5.2 전표 — 필수 3개(POSTGRES_PASSWORD·MINIO_ROOT_PASSWORD·NERV_AUTH_SECRET)만 채우면 기동된다
 pnpm install
 pnpm compose:up                 # postgres·minio·valkey(+embed는 local-embed 프로필 시 병렬) → migrate → api·worker → web (§5.3)
@@ -2153,7 +2153,7 @@ CloudNativePG를 쓰면 자가호스팅 경로와 운영 경로가 다른 물건
 # .nvmrc 의 Node LTS 와 동일 메이저 (REQ-CB-002)
 FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g corepack@0.37.0 && corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
 COPY codebase/apps/api/package.json apps/api/
 COPY codebase/packages/schema/package.json packages/schema/
@@ -2208,7 +2208,7 @@ CMD ["node", "dist/worker.js"]
 # 빌드 컨텍스트는 저장소 루트 — 소스는 codebase/, nginx 템플릿은 deploy/docker/nginx/ 다.
 FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g corepack@0.37.0 && corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
 COPY codebase/apps/web/package.json apps/web/
 COPY codebase/packages/schema/package.json packages/schema/

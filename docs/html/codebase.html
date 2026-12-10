@@ -947,7 +947,7 @@ jobs:
         with: { fetch-depth: 0 }        # 버전 게이트가 base 와 견준다 — 얕은 클론으로는 부족하다
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }   # Node 버전 정본은 .nvmrc (REQ-CB-002)
-      - run: corepack enable &amp;&amp; pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 &amp;&amp; corepack enable &amp;&amp; pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm exec tsc -b
       - run: pnpm format:check   # 돌지 않는 검사는 없는 검사다 — 2026-09-02~09-04 에 7개 파일이 실패한 채 커밋을 받았다
@@ -988,7 +988,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }
-      - run: corepack enable &amp;&amp; pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 &amp;&amp; corepack enable &amp;&amp; pnpm install --frozen-lockfile
       # 서버와 **짝이 맞는** 클라이언트. 낮으면 pg_dump 가 죽거나(구버전) 조용히 skip 된다
       - run: sudo apt-get install -y postgresql-client-18   # (pgdg 저장소 추가는 실물 참조)
       # **설치만으로는 PATH 가 안 바뀐다** — /usr/bin/pg_dump 는 선설치 PG16 클러스터를 보는 래퍼다
@@ -1009,7 +1009,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }
-      - run: corepack enable &amp;&amp; pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 &amp;&amp; corepack enable &amp;&amp; pnpm install --frozen-lockfile
       # **호스트 빌드가 필요하다** — L3 스위트가 `@nerv/schema` 의 dist/ 진입점을 import 한다.
       # 컨테이너 빌드는 호스트 dist 를 만들지 않으므로, 없으면 첫 import 에서 죽는다.
       - run: pnpm build
@@ -1053,7 +1053,7 @@ jobs:
   <h3>5.1 부트스트랩 절차 — 신규 장비에서 로그인 화면까지</h3>
 
 <pre><code>git clone &lt;forge&gt;/nerv &amp;&amp; cd nerv/codebase   # 모노레포 루트는 codebase/ (REQ-CB-015)
-corepack enable                 # .nvmrc 의 Node LTS + package.json 의 pnpm 버전 사용
+npm install -g corepack@0.37.0 &amp;&amp; corepack enable   # Node 25 부터 corepack 이 함께 오지 않는다 · package.json 의 pnpm 버전을 쓴다
 cp .env.example .env            # §5.2 전표 — 필수 3개(POSTGRES_PASSWORD·MINIO_ROOT_PASSWORD·NERV_AUTH_SECRET)만 채우면 기동된다
 pnpm install
 pnpm compose:up                 # postgres·minio·valkey(+embed는 local-embed 프로필 시 병렬) → migrate → api·worker → web (§5.3)
@@ -2049,7 +2049,7 @@ server {
 # .nvmrc 의 Node LTS 와 동일 메이저 (REQ-CB-002)
 FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g corepack@0.37.0 &amp;&amp; corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
 COPY codebase/apps/api/package.json apps/api/
 COPY codebase/packages/schema/package.json packages/schema/
@@ -2103,7 +2103,7 @@ CMD ["node", "dist/worker.js"]
 # 빌드 컨텍스트는 저장소 루트 — 소스는 codebase/, nginx 템플릿은 deploy/docker/nginx/ 다.
 FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g corepack@0.37.0 &amp;&amp; corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
 COPY codebase/apps/web/package.json apps/web/
 COPY codebase/packages/schema/package.json packages/schema/

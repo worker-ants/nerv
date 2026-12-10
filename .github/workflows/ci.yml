@@ -48,7 +48,7 @@ jobs:
         with:
           # Node 버전의 단일 정본은 .nvmrc 다 (REQ-CB-002)
           node-version-file: codebase/.nvmrc
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm exec tsc -b
@@ -160,7 +160,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: codebase/.nvmrc
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable
       - run: pnpm install --frozen-lockfile
       # **서버와 짝이 맞는 클라이언트.** 러너 기본 클라이언트는 서비스 이미지보다 낮고,
       # `pg_dump` 는 자기보다 새 메이저의 서버를 거부한다("server version mismatch") —
@@ -239,7 +239,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: codebase/.nvmrc
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable
       - run: pnpm install --frozen-lockfile
       # **호스트 빌드가 필요하다.** L3 스위트는 `@nerv/schema`·`@nerv/schema/migrate` 를
       # import 하고 그 exports 는 dist/ 만 가리킨다. `e2e:up` 의 docker build 는 컨테이너
