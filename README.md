@@ -32,7 +32,7 @@
 
 ## 빠른 시작
 
-Node 24 · pnpm 10 · Docker가 필요하다. 절차의 정본은 [4.2 §5.1](docs/04-mvp/codebase.md)이다.
+Node 26 · pnpm 10 · Docker가 필요하다. 절차의 정본은 [4.2 §5.1](docs/04-mvp/codebase.md)이다.
 
 ```bash
 cd codebase                     # 모노레포 루트는 codebase/ 다

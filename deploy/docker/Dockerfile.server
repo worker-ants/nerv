@@ -6,7 +6,7 @@
 # 주의: Dockerfile 은 인라인 주석을 허용하지 않는다 — 주석은 항상 줄머리에 둔다.
 
 # .nvmrc 의 Node LTS 와 동일 메이저 (REQ-CB-002)
-FROM node:24-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
@@ -25,7 +25,7 @@ RUN pnpm install --frozen-lockfile --offline \
  && node scripts/pack-plugin.mjs /plugin-dist \
  && pnpm --filter @nerv/api deploy --legacy --prod /out
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:26.15.0-bookworm-slim AS runtime
 ENV NODE_ENV=production
 USER node
 WORKDIR /app

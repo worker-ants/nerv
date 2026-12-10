@@ -22,8 +22,10 @@ referenced_by:
 
 > **요약** — NERV MVP의 저장소 구조와 배포 산출물의 정본이다. **애플리케이션·패키지 코드 전체를 저장소 `codebase/` 하위에 두는** pnpm 모노레포(`apps/web` · `apps/api` · `apps/cli` · `packages/schema`)와 **저장소 루트의 배포 트리**(`deploy/compose` · `deploy/docker` · `deploy/k8s`)를 확정하고, REST·MCP·WebSocket·SSE·ingest 다섯 표면이 **같은 도메인 서비스를 DI로 주입받는** NestJS 모듈 맵(D-05의 실물)을 그린다. 실시간 팬아웃의 방송 버스는 **Valkey pub/sub**(`nerv_events`)다. 개발 환경은 docker-compose.yml 전문과 `.env` 변수 전표, 명령 순서로 "신규 장비에서 명령 몇 개로 로그인 화면까지" 도달하게 하고, 운영 배포는 Dockerfile 2종·kustomize base/overlays 트리·Deployment/Job/Ingress 스켈레톤(WebSocket 업그레이드·타임아웃, SSE 버퍼링 해제, 워커 replica 1, 마이그레이션 Job)으로 확정한다. 임포터 CLI(`apps/cli`)는 **컨테이너가 아니라 배포되는 클라이언트**다 — 원본 체크아웃이 있는 장비에서 돌며 서버에는 API로만 붙는다(§1.3). 행동 요구는 REQ-CB-001~021로 번호를 부여했다.
 >
-> 문서 버전 v2.34 · 2026-11-13 · HTML 파생본: [codebase.html](../html/codebase.html)
+> 문서 버전 v2.35 · 2026-12-10 · HTML 파생본: [codebase.html](../html/codebase.html)
 >
+> v2.35 변경(2026-12-10 — Node 26 으로 올린다, 사람 지시): **새 요구사항 없음 · §6.1 이미지.** Node 를 24 에서 26.15.0 으로 올렸다. REQ-CB-002 에 따라 `.nvmrc` · 루트 `package.json` 의 `engines` · 이미지 세 단계(`node:26.15.0-bookworm-slim`)를 같은 커밋에서 맞췄고, `@types/node` 도 런타임에 맞춰 26 으로 올렸다.
+
 > v2.34 변경(2026-11-13 — 응답이 방송을 기다리지 않는다, 사람 보고): **REQ-CB-064 신설.** 승인이 자주 느리다는 보고를 일회용 Postgres 에서 쟀다. DB 처리는 받은 요청 한 쪽 60~125ms · 결정 17~56ms였고, 커밋 뒤 방송이 봉투마다 발행을 await 하는 것(시한 1초)이 원인이었다. Valkey 가 접속을 거부하면 이벤트 10건인 변경 요청 승인이 9.3초, 응답하지 않는 주소면 10.1초 걸렸다. `EventService.transact()` 와 알림 파생의 `notification.created` 방송이 발행을 기다리지 않게 바꿨다. 방송은 원래 유실을 허용하므로(D-14) 계약은 그대로다.
 >
 > v2.33 변경(2026-10-17 — Slack 채널과 S8 연동 탭, Phase 2 묶음 4 · **사람 결정**(2026-10-17 — D1 · D2)): **§2.2 트리 여덟 줄 · §5.2 전표 두 줄.** `modules/slack/`(연결 · 줄 넣기 · 보내기) · `worker/jobs/slack.job.ts` · `common/secret-box.ts`(AES-256-GCM) · `modules/event/handled.ts`(알림 파생과 Slack 이 같은 「이미 처리됐는가」 판정을 쓴다). 전표에 `NERV_ENCRYPTION_KEY`(비면 Slack 이 꺼진다 · 모양이 틀리면 기동 거부)와 `NERV_SLACK_WEBHOOK_PREFIX`(웹훅 접두 — 서버가 아무 주소로나 보내지 않게)를 더했다. compose · k8s(ConfigMap · Secret 예시)도 같은 커밋에서 맞췄다.
@@ -2149,7 +2151,7 @@ CloudNativePG를 쓰면 자가호스팅 경로와 운영 경로가 다른 물건
 # 주의: Dockerfile 은 인라인 주석을 허용하지 않는다 — 주석은 항상 줄머리에 둔다.
 
 # .nvmrc 의 Node LTS 와 동일 메이저 (REQ-CB-002)
-FROM node:24-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
@@ -2168,7 +2170,7 @@ RUN pnpm install --frozen-lockfile --offline \
  && node scripts/pack-plugin.mjs /plugin-dist \
  && pnpm --filter @nerv/api deploy --legacy --prod /out
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:26.15.0-bookworm-slim AS runtime
 ENV NODE_ENV=production
 USER node
 WORKDIR /app
@@ -2204,7 +2206,7 @@ CMD ["node", "dist/worker.js"]
 # 정본: docs/04-mvp/codebase.md §6.1
 #
 # 빌드 컨텍스트는 저장소 루트 — 소스는 codebase/, nginx 템플릿은 deploy/docker/nginx/ 다.
-FROM node:24-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
