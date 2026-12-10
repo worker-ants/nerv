@@ -53,7 +53,7 @@
     <h1>코드베이스와 배포</h1>
     <p class="lead">NERV MVP의 저장소 구조와 배포 산출물의 정본. <b>애플리케이션·패키지 코드 전체를 저장소 <code>codebase/</code> 하위에 두는</b> pnpm 모노레포(<code>apps/web</code> · <code>apps/api</code> · <code>apps/cli</code> · <code>packages/schema</code>)와 배포 트리를 확정하고, REST·MCP·WebSocket·SSE·ingest 다섯 표면이 <b>같은 도메인 서비스를 DI로 주입받는</b> NestJS 모듈 맵(D-05의 실물), 실시간 방송 MQ(Valkey pub/sub), docker-compose.yml 전문, <code>.env</code> 전표, kustomize base/overlays와 Deployment·Job·Ingress 스켈레톤까지 — 구현 착수 가능한 실물로 기술한다.</p>
     <div class="meta-line">
-      <span>버전 v2.34 (2026-11-13)</span>
+      <span>버전 v2.35 (2026-12-10)</span>
       <span>원본: <code>docs/04-mvp/codebase.md</code></span>
       <span>스펙 ID: <code>SPC-MVP-CODEBASE</code> · 요구 ID: REQ-CB-001~046</span>
       <span class="refs">참조하는 문서: <a href="architecture.html">3.2</a> · <a href="spec-workflow.html">3.5</a> · <a href="roadmap.html">3.7</a> · <a href="scope.html">4.1</a> · <a href="database.html">4.3</a> · <a href="api.html">4.4</a> · <a href="screens.html">4.5</a> · <a href="plugin.html">4.6</a> · <a href="importer.html">4.7</a> · <a href="backlog.html">4.8</a> · <a href="glossary.html">용어 사전</a> · <a href="index.html">개요</a> · <a href="../../README.md">README</a> · <a href="../../AGENTS.md">AGENTS.md</a></span>
@@ -947,7 +947,7 @@ jobs:
         with: { fetch-depth: 0 }        # 버전 게이트가 base 와 견준다 — 얕은 클론으로는 부족하다
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }   # Node 버전 정본은 .nvmrc (REQ-CB-002)
-      - run: corepack enable &amp;&amp; pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 &amp;&amp; corepack enable &amp;&amp; pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm exec tsc -b
       - run: pnpm format:check   # 돌지 않는 검사는 없는 검사다 — 2026-09-02~09-04 에 7개 파일이 실패한 채 커밋을 받았다
@@ -988,7 +988,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }
-      - run: corepack enable &amp;&amp; pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 &amp;&amp; corepack enable &amp;&amp; pnpm install --frozen-lockfile
       # 서버와 **짝이 맞는** 클라이언트. 낮으면 pg_dump 가 죽거나(구버전) 조용히 skip 된다
       - run: sudo apt-get install -y postgresql-client-18   # (pgdg 저장소 추가는 실물 참조)
       # **설치만으로는 PATH 가 안 바뀐다** — /usr/bin/pg_dump 는 선설치 PG16 클러스터를 보는 래퍼다
@@ -1009,7 +1009,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: codebase/.nvmrc }
-      - run: corepack enable &amp;&amp; pnpm install --frozen-lockfile
+      - run: npm install -g corepack@0.37.0 &amp;&amp; corepack enable &amp;&amp; pnpm install --frozen-lockfile
       # **호스트 빌드가 필요하다** — L3 스위트가 `@nerv/schema` 의 dist/ 진입점을 import 한다.
       # 컨테이너 빌드는 호스트 dist 를 만들지 않으므로, 없으면 첫 import 에서 죽는다.
       - run: pnpm build
@@ -1053,7 +1053,7 @@ jobs:
   <h3>5.1 부트스트랩 절차 — 신규 장비에서 로그인 화면까지</h3>
 
 <pre><code>git clone &lt;forge&gt;/nerv &amp;&amp; cd nerv/codebase   # 모노레포 루트는 codebase/ (REQ-CB-015)
-corepack enable                 # .nvmrc 의 Node LTS + package.json 의 pnpm 버전 사용
+npm install -g corepack@0.37.0 &amp;&amp; corepack enable   # Node 25 부터 corepack 이 함께 오지 않는다 · package.json 의 pnpm 버전을 쓴다
 cp .env.example .env            # §5.2 전표 — 필수 3개(POSTGRES_PASSWORD·MINIO_ROOT_PASSWORD·NERV_AUTH_SECRET)만 채우면 기동된다
 pnpm install
 pnpm compose:up                 # postgres·minio·valkey(+embed는 local-embed 프로필 시 병렬) → migrate → api·worker → web (§5.3)
@@ -2047,9 +2047,9 @@ server {
 # 주의: Dockerfile 은 인라인 주석을 허용하지 않는다 — 주석은 항상 줄머리에 둔다.
 
 # .nvmrc 의 Node LTS 와 동일 메이저 (REQ-CB-002)
-FROM node:24-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g corepack@0.37.0 &amp;&amp; corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
 COPY codebase/apps/api/package.json apps/api/
 COPY codebase/packages/schema/package.json packages/schema/
@@ -2066,7 +2066,7 @@ RUN pnpm install --frozen-lockfile --offline \
  &amp;&amp; node scripts/pack-plugin.mjs /plugin-dist \
  &amp;&amp; pnpm --filter @nerv/api deploy --legacy --prod /out
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:26.15.0-bookworm-slim AS runtime
 ENV NODE_ENV=production
 USER node
 WORKDIR /app
@@ -2101,9 +2101,9 @@ CMD ["node", "dist/worker.js"]
 # 정본: docs/04-mvp/codebase.md §6.1
 #
 # 빌드 컨텍스트는 저장소 루트 — 소스는 codebase/, nginx 템플릿은 deploy/docker/nginx/ 다.
-FROM node:24-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable
+RUN npm install -g corepack@0.37.0 &amp;&amp; corepack enable
 COPY codebase/pnpm-lock.yaml codebase/pnpm-workspace.yaml codebase/package.json ./
 COPY codebase/apps/web/package.json apps/web/
 COPY codebase/packages/schema/package.json packages/schema/
