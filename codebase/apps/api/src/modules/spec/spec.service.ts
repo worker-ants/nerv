@@ -2329,10 +2329,31 @@ export class SpecService {
     sortKey?: string | null;
     ownerRole?: string | null;
     userId: string;
+    /** 세션에서 사람이 확정한 제목을 전한 세션 — `renameForSession` 만 넘긴다(REQ-API-364) */
+    viaSessionId?: string | null;
+    /** 사람이 본 제목 — 그 사이 바뀌었으면 바꾸지 않는다 */
+    seenTitle?: string | null;
   }): Promise<Record<string, unknown>> {
-    await this.assertHumanForSpec(input.actor, input.projectId, input.specKey);
+    const viaSessionId = input.viaSessionId ?? null;
+    if (viaSessionId === null) {
+      await this.assertHumanForSpec(input.actor, input.projectId, input.specKey);
+    }
     return this.events.transact(async (tx, emit) => {
+      // 본 제목과 견주는 동안 다른 변경이 끼어들지 않게 행을 잠그고 읽는다
+      if (input.seenTitle != null) {
+        await tx.execute(
+          sql`SELECT id FROM spec WHERE project_id = ${input.projectId} AND key = ${input.specKey} FOR UPDATE`,
+        );
+      }
       const spec = await this.requireSpec(tx, input.projectId, input.specKey);
+
+      if (input.seenTitle != null && input.seenTitle !== spec.title) {
+        throw new NervError(NERV_ERROR.PRECONDITION, msg('error.spec.title_changed'), {
+          kind: 'stale_title',
+          seen: input.seenTitle,
+          current: spec.title,
+        });
+      }
 
       const changed: string[] = [];
       if (input.title != null && input.title !== spec.title) {
@@ -2396,12 +2417,79 @@ export class SpecService {
         subjectId: spec.id,
         subjectKey: await this.keyOfSpec(tx, spec.id),
         actorUserId: input.userId,
-        isAgent: false,
-        payload: { fields: changed },
+        actorSessionId: viaSessionId,
+        isAgent: viaSessionId !== null,
+        payload: {
+          fields: changed,
+          // 제목은 버전에 남지 않는다 — 세션이 바꾼 것은 앞뒤를 감사에 남긴다(REQ-API-364)
+          ...(viaSessionId === null
+            ? {}
+            : { via: 'agent_session', title: { from: spec.title, to: input.title } }),
+        },
       });
 
       return { spec_id: spec.id, key: input.specKey, changed };
     });
+  }
+
+  /**
+   * `nerv_spec_rename` — **세션에서 사람이 확정한 제목으로 바꾼다**(2026-12-24 사람 결정 · REQ-API-364).
+   *
+   * 메타 편집(EP-SPEC-15)의 제목 하나만 연다. 부모 · 정렬 · 담당 역할은 그대로 사람 전용이다. 보관한 문서는
+   * 고치지 않는다(REQ-API-257).
+   */
+  async renameForSession(input: {
+    projectId: string;
+    specRef: string;
+    title: string;
+    seenTitle: string;
+    userId: string;
+    sessionId: string;
+  }): Promise<Record<string, unknown>> {
+    const title = input.title.trim();
+    if (title === '' || /[\r\n]/.test(title)) {
+      throw new NervError(NERV_ERROR.PRECONDITION, msg('error.mcp.invalid_input'), {
+        kind: 'invalid_input',
+        field: 'title',
+        reason: title === '' ? 'required' : 'single_line',
+      });
+    }
+    const ref = entityRef(input.specRef);
+    const { rows } = await this.db.execute<{ id: string; key: string; archived_at: unknown }>(sql`
+      SELECT id, key, archived_at FROM spec
+       WHERE project_id = ${input.projectId}
+         AND ${ref.id !== null ? sql`id = ${ref.id}` : sql`key = ${ref.key ?? ''}`}
+    `);
+    const spec = rows[0];
+    if (spec === undefined) {
+      throw new NervError(NERV_ERROR.PRECONDITION, msg('error.spec.not_found'), {
+        kind: 'not_found',
+      });
+    }
+    const webUrl = await this.webUrl(this.db, input.projectId, spec.id);
+    if (spec.archived_at != null) {
+      throw new NervError(NERV_ERROR.PRECONDITION, msg('error.spec.archived', { key: spec.key }), {
+        kind: 'spec_archived',
+        spec: spec.key,
+        web_url: webUrl,
+      });
+    }
+    await this.updateMeta({
+      actor: { userId: input.userId, isAgent: true },
+      projectId: input.projectId,
+      specKey: spec.key,
+      userId: input.userId,
+      title,
+      seenTitle: input.seenTitle,
+      viaSessionId: input.sessionId,
+    });
+    return {
+      spec_id: spec.id,
+      key: spec.key,
+      title,
+      previous_title: input.seenTitle,
+      web_url: webUrl,
+    };
   }
 
   /**

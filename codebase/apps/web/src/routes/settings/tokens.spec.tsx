@@ -233,7 +233,7 @@ describe('② 받을 때 — 원문 카드가 자기를 설명한다', () => {
 });
 
 describe('권한은 무엇을 허락하는지 말한다 (2026-09-25 · UI/UX 검토 SET-14)', () => {
-  it('권한마다 코드 아래에 한 줄 설명이 선다 — 사람 전용 권한도', async () => {
+  it('권한마다 코드 아래에 한 줄 설명이 표시된다', async () => {
     await renderTab(ADMIN);
     const scopes = await screen.findAllByTestId('token-scope');
     const read = scopes.find((label) => label.querySelector('code')?.textContent === 'spec:read');
@@ -242,18 +242,15 @@ describe('권한은 무엇을 허락하는지 말한다 (2026-09-25 · UI/UX 검
       (label) => label.querySelector('code')?.textContent === 'agent-session:launch',
     );
     expect(launch?.textContent).toContain('연결하려면 필요합니다');
-    // `spec:approve` 는 옵트인 권한이 됐다(2026-10-11 사람 결정) — 사람 전용 줄이 아니라 고를 수 있는 줄에 있다
+    // `spec:approve`(2026-10-11) · `approval:decide` · `question:answer`(2026-12-24)는 고를 수 있는 옵트인 권한이다
     const approve = scopes.find(
       (label) => label.querySelector('code')?.textContent === 'spec:approve',
     );
     expect(approve?.textContent).toContain('사람이 대답으로 승인한 초안을 승인합니다');
-    const human = screen.getAllByTestId('human-only-scope');
-    expect(human.map((label) => label.textContent)).toEqual([
-      expect.stringContaining('받은 요청을 결정합니다'),
-    ]);
-    // 설계 문서의 결정 번호가 아니라 까닭을 말한다
-    expect(human[0]?.getAttribute('title')).not.toContain('D-08');
-    expect(human[0]?.getAttribute('title')).toContain('사람만 할 수 있어');
+    const line = (code: string): string =>
+      scopes.find((label) => label.querySelector('code')?.textContent === code)?.textContent ?? '';
+    expect(line('approval:decide')).toContain('사람이 대답한 대로 받은 요청을 결정합니다');
+    expect(line('question:answer')).toContain('사람이 고른 답을 질문에 전합니다');
   });
 
   it('spec:approve 는 권장 묶음에 없고, 역할에 없으면 잠긴다 (2026-10-11 사람 결정)', async () => {
@@ -388,13 +385,14 @@ describe('토큰 고치기 — 이름과 권한 (REQ-WEB-306)', () => {
     await waitFor(() => expect(screen.queryByTestId('token-editor')).toBeNull());
   });
 
-  it('역할 밖 권한은 잠기고, 사람 전용 권한은 고를 수 없다 — 발급 폼과 같은 규칙', async () => {
+  it('역할 밖 권한은 잠긴다 — 발급 폼과 같은 규칙', async () => {
     await openEditor(DEVELOPER);
     // developer 에게 spec:approve 는 역할 밖이다(admin · planner 만)
     expect(editBox('spec:approve').disabled).toBe(true);
+    expect(editBox('approval:decide').disabled).toBe(true);
     expect(editBox('spec:read').disabled).toBe(false);
-    const human = screen.getAllByTestId('token-edit-human-only');
-    expect(human.every((label) => label.querySelector('input')?.disabled === true)).toBe(true);
+    // 질문에는 developer 도 답한다(2026-12-24 사람 결정)
+    expect(editBox('question:answer').disabled).toBe(false);
   });
 
   it('이름을 비우면 저장할 수 없고, [취소]는 아무것도 보내지 않는다', async () => {

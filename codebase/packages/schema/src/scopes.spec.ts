@@ -1,10 +1,9 @@
-// 사람 전용 권한이 토큰 어휘에 섞이지 않는지 — **시스템 불변식**이라 테스트로 못박는다.
+// 토큰 권한의 어휘 · 옵트인 · 역할 매트릭스를 테스트로 고정한다.
 // 정본: docs/04-mvp/api.md §1.3 · agent-integration §6.1 ④
 
 import { describe, expect, it } from 'vitest';
 import {
   AGENT_SCOPES,
-  HUMAN_ONLY_SCOPES,
   ROLE_SCOPES,
   SPEC_APPROVER_ROLES,
   SELF_APPROVAL_ROLES,
@@ -15,27 +14,29 @@ import {
   DIRECT_APPROVE_ROLES,
   rolesWithScope,
   isAgentScope,
-  isHumanOnlyScope,
   scopesForRoles,
 } from './scopes.js';
 
 describe('PAT 권한 어휘', () => {
-  it('사람 전용 권한은 토큰 어휘에 없다 — 정책이 아니라 불변식이다', () => {
-    for (const human of HUMAN_ONLY_SCOPES) {
-      expect(isAgentScope(human)).toBe(false);
-      expect(AGENT_SCOPES as readonly string[]).not.toContain(human);
-    }
-    expect([...HUMAN_ONLY_SCOPES]).toEqual(['approval:decide']);
-  });
+  // 2026-10-11 `spec:approve` · 2026-12-24 `approval:decide` · `question:answer` (사람 결정)
+  it.each(['spec:approve', 'approval:decide', 'question:answer', 'spec:meta'])(
+    '%s 는 옵트인이다 — 줄 수는 있지만 권장 묶음에는 없다',
+    (scope) => {
+      expect(isAgentScope(scope)).toBe(true);
+      expect(AGENT_RECOMMENDED_SCOPES as readonly string[]).not.toContain(scope);
+    },
+  );
 
-  it('spec:approve 는 옵트인이다 — 줄 수는 있지만 권장 묶음에는 없다(2026-10-11 사람 결정)', () => {
-    expect(isAgentScope('spec:approve')).toBe(true);
-    expect(isHumanOnlyScope('spec:approve')).toBe(false);
-    expect(AGENT_RECOMMENDED_SCOPES as readonly string[]).not.toContain('spec:approve');
+  it('질문 답변은 세션을 여는 역할 모두에게, 결재는 admin · planner 에게만 있다', () => {
+    expect(rolesWithScope('question:answer').sort()).toEqual(
+      rolesWithScope('agent-session:launch').sort(),
+    );
+    expect(rolesWithScope('question:answer')).not.toContain('viewer');
+    expect(rolesWithScope('approval:decide').sort()).toEqual(['admin', 'planner']);
   });
 
   it('전부 resource:action 표기다', () => {
-    for (const scope of [...AGENT_SCOPES, ...HUMAN_ONLY_SCOPES]) {
+    for (const scope of AGENT_SCOPES) {
       expect(scope).toMatch(/^[a-z][a-z-]*:[a-z]+$/);
     }
   });
@@ -52,9 +53,8 @@ describe('PAT 권한 어휘', () => {
     }
   });
 
-  it('import:write 는 토큰에 줄 수 있다 — REST 전용이지만 사람 전용은 아니다', () => {
+  it('import:write 는 토큰에 줄 수 있다 — REST 전용이다', () => {
     expect(isAgentScope('import:write')).toBe(true);
-    expect(isHumanOnlyScope('import:write')).toBe(false);
   });
 });
 
@@ -64,7 +64,7 @@ describe('역할 → 권한 매트릭스 (0003_multi_role)', () => {
   // **역할이 상한이 되는 순간 빠뜨린 권한은 곧 사라진 권한이다.**
   it('모든 권한이 최소 한 역할에는 있다 — 빠뜨리면 아무도 못 쓴다', () => {
     const covered = new Set(Object.values(ROLE_SCOPES).flat());
-    const orphan = [...AGENT_SCOPES, ...HUMAN_ONLY_SCOPES].filter((s) => !covered.has(s));
+    const orphan = AGENT_SCOPES.filter((s) => !covered.has(s));
     expect(orphan).toEqual([]);
   });
 
@@ -80,12 +80,6 @@ describe('역할 → 권한 매트릭스 (0003_multi_role)', () => {
     for (const one of ['planner', 'developer']) {
       for (const s of scopesForRoles([one])) expect(both.has(s)).toBe(true);
     }
-  });
-
-  it('사람 전용 권한은 역할에는 있어도 토큰에는 못 간다', () => {
-    // 역할 매트릭스와 토큰 발급 가능 여부는 **다른 축**이다(§1.3).
-    expect(scopesForRoles(['planner']).has('approval:decide')).toBe(true);
-    expect(isAgentScope('approval:decide')).toBe(false);
   });
 
   it('spec:approve 를 가진 역할은 admin · planner 뿐이다 — 다른 역할의 토큰에서는 교집합으로 빠진다', () => {

@@ -22,7 +22,9 @@ referenced_by:
 
 > **요약** — NERV MVP의 저장소 구조와 배포 산출물의 정본이다. **애플리케이션·패키지 코드 전체를 저장소 `codebase/` 하위에 두는** pnpm 모노레포(`apps/web` · `apps/api` · `apps/cli` · `packages/schema`)와 **저장소 루트의 배포 트리**(`deploy/compose` · `deploy/docker` · `deploy/k8s`)를 확정하고, REST·MCP·WebSocket·SSE·ingest 다섯 표면이 **같은 도메인 서비스를 DI로 주입받는** NestJS 모듈 맵(D-05의 실물)을 그린다. 실시간 팬아웃의 방송 버스는 **Valkey pub/sub**(`nerv_events`)다. 개발 환경은 docker-compose.yml 전문과 `.env` 변수 전표, 명령 순서로 "신규 장비에서 명령 몇 개로 로그인 화면까지" 도달하게 하고, 운영 배포는 Dockerfile 2종·kustomize base/overlays 트리·Deployment/Job/Ingress 스켈레톤(WebSocket 업그레이드·타임아웃, SSE 버퍼링 해제, 워커 replica 1, 마이그레이션 Job)으로 확정한다. 임포터 CLI(`apps/cli`)는 **컨테이너가 아니라 배포되는 클라이언트**다 — 원본 체크아웃이 있는 장비에서 돌며 서버에는 API로만 붙는다(§1.3). 행동 요구는 REQ-CB-001~021로 번호를 부여했다.
 >
-> 문서 버전 v2.35 · 2026-12-10 · HTML 파생본: [codebase.html](../html/codebase.html)
+> 문서 버전 v2.36 · 2026-12-24 · HTML 파생본: [codebase.html](../html/codebase.html)
+>
+> v2.36 변경(2026-12-24 — 세션에서 결재 · 답변 · 제목 변경, **사람 결정**): **새 요구사항 없음 · §2 그림과 모듈 표의 도구 수 · 이름.** 도구 32종 · 스킬 8종이다.
 >
 > v2.35 변경(2026-12-10 — Node 26 으로 올린다, 사람 지시): **새 요구사항 없음 · §4.5 CI · §5.1 · §6.1 이미지.** Node 를 24 에서 26.15.0 으로 올렸다. REQ-CB-002 에 따라 `.nvmrc` · 루트 `package.json` 의 `engines` · 이미지 세 단계(`node:26.15.0-bookworm-slim`)를 같은 커밋에서 맞췄고, `@types/node` 도 런타임에 맞춰 26 으로 올렸다. Node 25 부터 corepack 이 Node 와 함께 오지 않아 이미지 · CI · §5.1 부트스트랩이 `npm install -g corepack@0.37.0` 으로 먼저 설치한다. pnpm 버전의 정본은 그대로 `packageManager` 다.
 
@@ -411,7 +413,7 @@ nerv/                           # 저장소 루트 — 애플리케이션 코드
 | `apps/api` | `@nerv/api` | REST + MCP + WebSocket + ingest 네 표면과 도메인 서비스, 워커 잡(같은 코드베이스, 엔트리 분리) | 스키마·타입 선언(`@nerv/schema`에서만 import) |
 | `apps/cli` | `@nerv/cli` | 임포터 — 스캔·파싱·규칙 판정·리포트·매니페스트, EP-IMP-01~06 호출([4.7 스펙 임포터](importer.md) §3) · 컷오버 보고(`nerv cutover report` — EP-REV-10 과 체크아웃의 `git log` · §3.7) | DB 접속(`DATABASE_URL` 미사용·DB 드라이버 미의존), 도메인 판정 |
 | `packages/schema` | `@nerv/schema` | drizzle 테이블 선언, zod 스키마(임포트 배치·프로파일 포함), 도메인 상수·이벤트 이름·에러 코드, **문구 카탈로그와 번역기**(§3.4), **표면이 공유하는 순수 판정**(§3.1), **AGENTS.md 템플릿과 렌더**(2026-10-16 — 서버가 렌더하는데 서버 이미지에는 플러그인 폴더가 없다 · [4.6 플러그인](plugin.md) §5.3), 마이그레이션 파일 | 런타임 로직(위 다섯 + 마이그레이터만 — §3.4가 근거). 판정은 **던지지 않고 문구를 모른다** — 에러로 옮기는 것도 화면 문구로 옮기는 것도 표면의 일이다 |
-| `plugin-test` | `@nerv/plugin-test` | `plugin/`(에이전트 호스트에 **배포되는 파일 묶음** — 스킬 7종·훅·statusline·서브에이전트 · [4.6 플러그인과 온보딩](plugin.md) §1~§3 전문의 실물)의 테스트 — 문서 대조 · 스크립트 실행. 워크스페이스인 이유는 그 테스트를 `pnpm test`에 태우기 위해서다 | `plugin/` 안에 파일 두기 — 그 폴더는 설치하면 통째로 복사된다(2026-10-16 · REQ-PLG-037). 빌드 산출물·런타임 코드(JS 번들 없음) |
+| `plugin-test` | `@nerv/plugin-test` | `plugin/`(에이전트 호스트에 **배포되는 파일 묶음** — 스킬 8종·훅·statusline·서브에이전트 · [4.6 플러그인과 온보딩](plugin.md) §1~§3 전문의 실물)의 테스트 — 문서 대조 · 스크립트 실행. 워크스페이스인 이유는 그 테스트를 `pnpm test`에 태우기 위해서다 | `plugin/` 안에 파일 두기 — 그 폴더는 설치하면 통째로 복사된다(2026-10-16 · REQ-PLG-037). 빌드 산출물·런타임 코드(JS 번들 없음) |
 | `deploy/*`(저장소 루트) | — | compose·Dockerfile·kustomize 산출물. 이 문서가 정본 | 애플리케이션 코드 |
 
 의존 방향은 한쪽뿐이다: `apps/* → packages/schema`. `apps/web ↔ apps/api ↔ apps/cli` 간 직접 import는 금지하며 공유 계약(zod 스키마·타입·상수)은 전부 `@nerv/schema`를 거친다. `apps/cli`가 `apps/api`의 서비스를 import하지 않는다는 것이 REQ-CB-001의 적용례다 — CLI는 API의 클라이언트일 뿐 같은 프로세스가 아니다.
@@ -478,7 +480,7 @@ REST·MCP·WebSocket·SSE가 **같은 도메인 서비스를 DI로 공유**한�
 flowchart TB
   subgraph SURF["표면 5종 — 번역만, 규칙 없음"]
     REST["REST 컨트롤러<br/>/api/v1/*"]
-    MCP["MCP 게이트웨이<br/>POST /mcp · nerv_* 도구 27종"]
+    MCP["MCP 게이트웨이<br/>POST /mcp · nerv_* 도구 32종"]
     WS["WS 게이트웨이<br/>/ws · 룸 join"]
     SSE["SSE 스트림<br/>GET /sse/* · 단방향"]
     ING["ingest 컨트롤러<br/>/ingest/hooks/* 5종"]
@@ -576,9 +578,9 @@ apps/api/src/
       approval.controller.ts
       approval.module.ts
       approval.service.ts     # 받은 요청 — 결정 · 지시자≠승인자 검사 · 바로 승인(제출 + 내 결정)
-      approval.tools.ts       # MCP — nerv_spec_approve (A3 · 사람이 세션에서 대답한 승인)
+      approval.tools.ts       # MCP — nerv_spec_approve · nerv_approval_list · nerv_approval_decide (사람이 세션에서 대답한 결정)
       question.service.ts     # 질문 생성 · 폴링 · awaiting_input 전이
-      question.tools.ts       # MCP — nerv_question_create
+      question.tools.ts       # MCP — nerv_question_create · cancel · list · answer
       session-wake.ts         # 기다리던 세션을 깨운다 — 결정 · 만료 · 에스컬레이션 카드가 같은 규칙을 쓴다 (REQ-API-134 · 335)
     auth/
       auth.controller.ts        # REST — 조직 · 프로젝트 · 멤버 · 토큰(S8)
@@ -665,7 +667,7 @@ apps/api/src/
       spec.controller.ts        # REST — tree · get · 버전 · draft · check · submit · 코멘트 · baselines · manifest · CR · 영향 미리보기
       spec.module.ts
       spec.service.ts           # 초안 upsert · base_hash 비교-교환 · 편집 리스 · 전이 · 사전 검토
-      spec.tools.ts             # MCP — nerv_spec_* 7종 (§2.3 표)
+      spec.tools.ts             # MCP — nerv_spec_* 12종 (§2.3 표)
     task/
       claim.module.ts
       claim.service.ts       # 원자적 클레임 · scope 겹침 검사 · 리스 연장 (D-04)
@@ -724,7 +726,7 @@ apps/api/src/
 | `SpecModule` | `spec` `spec_version` `requirement` `requirement_version` `spec_relation` `spec_comment` `change_request` `spec_baseline` `spec_baseline_item` **`attachment`** | `nerv_spec_tree` `nerv_spec_search` `nerv_spec_get`(P0) · `nerv_spec_draft_upsert` `nerv_spec_submit_review` `nerv_spec_check` `nerv_spec_comment_resolve`(P1) | `…/projects/{p}/specs` · `…/projects/{p}/baselines` |
 | `TaskModule` | `task` `task_dependency` `claim` `evidence` | `nerv_task_next` `nerv_task_claim` `nerv_task_heartbeat` `nerv_task_release`(P0) · `nerv_task_update`(P1) | `…/projects/{p}/tasks` |
 | `SessionModule` | `agent_session` `activity` **`activity_summary`** | `nerv_bootstrap`(P0) · `nerv_session_event`(P1) | `…/projects/{p}/sessions` + `/ingest/hooks/*` |
-| `ApprovalModule` | `approval` `question` | `nerv_question_create` `nerv_spec_approve`(P1) | `…/projects/{p}/approvals` · `…/questions` |
+| `ApprovalModule` | `approval` `question` | `nerv_question_create` `nerv_spec_approve`(P1) · `nerv_approval_list` `nerv_approval_decide` `nerv_question_list` `nerv_question_answer`(P2 · 2026-12-24) | `…/projects/{p}/approvals` · `…/questions` |
 | `ReviewModule` | `review_session` `reviewer_report` `finding` `finding_occurrence` `resolution` **`finding_comment`** **`gate_verdict_comparison`**(2026-10-16) | `nerv_review_submit` `nerv_finding_resolve` | `…/projects/{p}/reviews` · `…/findings` · `…/gates/reviews` 계열 11종(EP-REV-01 ~ 10 · 08b) |
 | `EventModule` | `event` `notification` | — | `…/projects/{p}/events` + WebSocket · SSE(`/sse/*`) |
 | `ImportModule` | (소유 테이블 없음 — Spec·Task 계열에 소급 적재) | — (도구 없음 — [4.7 스펙 임포터](importer.md) §3.6) | `…/projects/{p}/import/*` |
@@ -733,7 +735,7 @@ apps/api/src/
 
 **모듈이 소유하지 않는 넷**(2026-09-06 명시 — 예전에는 "29종 전수 배정" 이라 적고 실제로는 넷이 어느 모듈에도 없었다). `idempotency_key` 는 **횡단 인프라**라 `common/idempotency.*` 가 소유하고 모듈에 붙지 않는다(멱등은 표면의 성질이지 도메인의 성질이 아니다). `spec_chunk_embedding` 은 **파생 인덱스**라 소유자가 아니라 워커 잡(`embedding.job.ts`)이 갱신한다. 인증 인프라 3종(`auth_session`·`auth_account`·`auth_verification`)은 better-auth 가 소유한다 — 우리 모듈이 읽지도 쓰지도 않는다. **넷은 도메인 33종 밖이고, 그래서 위 표의 검산 대상이 아니다.** 워크플로우 전이 검사 우회가 이 모듈에서만 열린다는 것이 그 대가이며, admin + `import:write` 권한이 그 문을 지킨다([4.4 API 명세](api.md) §2.10).
 
-합계 검산(2026-10-11 실측): **카탈로그 27종** = P0 8 · P1 16 · P2 3 — 정본은 [3.4](../03-proposal/agent-integration.md) §2.3 이고 MVP 범위(24종)는 [4.1](scope.md) §4.2 다. 예전에는 "P0 8 + P1 8 = 16종, 카탈로그 18종" 이라 적혀 있었다. 기준선은 새 도구 없이 기존 도구의 입력 확장(`nerv_spec_get`의 `baseline`)과 REST(EP-SPEC-11~14)로 노출된다. 테이블 5+9+4+2+2+5+2 = **29종**.
+합계 검산(2026-12-24 실측): **카탈로그 32종** = P0 8 · P1 16 · P2 8 — 정본은 [3.4](../03-proposal/agent-integration.md) §2.3 이고 MVP 범위(24종)는 [4.1](scope.md) §4.2 다. 예전에는 "P0 8 + P1 8 = 16종, 카탈로그 18종" 이라 적혀 있었다. 기준선은 새 도구 없이 기존 도구의 입력 확장(`nerv_spec_get`의 `baseline`)과 REST(EP-SPEC-11~14)로 노출된다. 테이블 5+9+4+2+2+5+2 = **29종**.
 
 ### 2.4 표면별 규약
 

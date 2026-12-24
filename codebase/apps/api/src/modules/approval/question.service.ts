@@ -390,6 +390,10 @@ export class QuestionService {
    * 권한 문턱(`spec:read`)은 모든 PAT 가 가진 값이라 에이전트를 거르지 못한다 — 질문에
    * 답하는 것은 사람 개입 게이트 그 자체이고(P7), 자기 질문에 자기가 답하면 그 게이트가
    * 없는 것과 같다. `cancel()` 과 마찬가지로 주체를 받아 여기서 가른다.
+   *
+   * **세션에서 사람이 고른 답**(2026-12-24 사람 결정 · REQ-API-363)만 예외다. `viaSessionId` 는 MCP 도구
+   * (`nerv_question_answer` · A3 · 옵트인 권한 `question:answer`)만 넘기고, 그때는 고른 선택지가 질문의 선택지와
+   * 글자까지 같아야 한다 — 에이전트가 옮기며 고쳐 쓴 답은 사람이 고른 답이 아니다.
    */
   async answer(input: {
     projectId: string;
@@ -398,9 +402,13 @@ export class QuestionService {
     actor: Actor;
     answerKey?: string | null;
     answerMd?: string | null;
+    /** 이 답을 전한 에이전트 세션 — 물어본 세션과 다를 수 있다 */
+    viaSessionId?: string | null;
   }): Promise<{ status: string; session_id: string }> {
-    assertHuman(input.actor, 'inbox_decide', '/inbox');
+    const viaSessionId = input.viaSessionId ?? null;
+    if (viaSessionId === null) assertHuman(input.actor, 'inbox_decide', '/inbox');
     return this.events.transact(async (tx, emit) => {
+      if (viaSessionId !== null) await this.assertRelayedAnswer(tx, input);
       const { rows } = await tx.execute<{ agent_session_id: string; status: string }>(sql`
         UPDATE question
            SET status = 'answered', answer_key = ${input.answerKey ?? null},
@@ -430,11 +438,49 @@ export class QuestionService {
         subjectType: 'question',
         subjectId: input.questionId,
         actorUserId: input.userId,
+        actorSessionId: viaSessionId,
         isAgent: input.actor.isAgent,
+        ...(viaSessionId === null ? {} : { payload: { via: 'agent_session' } }),
       });
 
       return { status: 'answered', session_id: question.agent_session_id };
     });
+  }
+
+  /** 세션이 전한 답의 모양 — 비어 있지 않고, 고른 것이면 그 질문의 선택지 그대로다(REQ-API-363) */
+  private async assertRelayedAnswer(
+    tx: Tx,
+    input: {
+      projectId: string;
+      questionId: string;
+      answerKey?: string | null;
+      answerMd?: string | null;
+    },
+  ): Promise<void> {
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.questionId)) {
+      throw new NervError(NERV_ERROR.PRECONDITION, msg('error.question.not_open'), {
+        kind: 'not_open',
+      });
+    }
+    if (input.answerKey == null) {
+      if ((input.answerMd ?? '').trim() !== '') return;
+      throw new NervError(NERV_ERROR.PRECONDITION, msg('error.question.answer_required'), {
+        kind: 'answer_required',
+      });
+    }
+    const { rows } = await tx.execute<{ options: unknown }>(sql`
+      SELECT options FROM question
+       WHERE id = ${input.questionId} AND project_id = ${input.projectId}
+    `);
+    // 없는 질문은 아래 UPDATE 가 `not_open` 으로 거절한다
+    if (rows[0] === undefined) return;
+    const options = Array.isArray(rows[0].options) ? (rows[0].options as unknown[]) : [];
+    if (!options.includes(input.answerKey)) {
+      throw new NervError(NERV_ERROR.PRECONDITION, msg('error.question.unknown_option'), {
+        kind: 'unknown_option',
+        options,
+      });
+    }
   }
 
   /**

@@ -151,21 +151,15 @@ describe('토큰 고치기 (EP-TOK-05 · REQ-API-292)', () => {
     expect(await updatedEvents()).toHaveLength(0);
   });
 
-  it('발급과 같은 검사 — 사람 전용 권한은 403, 어휘 밖은 409, 어느 쪽이든 아무것도 바뀌지 않는다', async () => {
+  it('발급과 같은 검사 — 어휘 밖은 409 이고 아무것도 바뀌지 않는다', async () => {
     const { id, token } = await issue(['spec:read'], '그대로');
     await expect(
       auth.updateToken({
         tokenId: id,
         userId: ownerId,
         name: '바뀌면 안 된다',
-        scopes: ['spec:read', 'approval:decide'],
+        scopes: ['spec:read', 'spec:write'],
       }),
-    ).rejects.toMatchObject({
-      code: NERV_ERROR.FORBIDDEN,
-      details: { kind: 'human_only_scope', scopes: ['approval:decide'] },
-    });
-    await expect(
-      auth.updateToken({ tokenId: id, userId: ownerId, scopes: ['spec:write'] }),
     ).rejects.toMatchObject({
       code: NERV_ERROR.PRECONDITION,
       details: { kind: 'unknown_scope', scopes: ['spec:write'] },

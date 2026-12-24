@@ -5,7 +5,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
-import { AGENT_SCOPES, HUMAN_ONLY_SCOPES } from '@nerv/schema';
+import { AGENT_SCOPES } from '@nerv/schema';
 import { useT } from '../../lib/i18n.js';
 import { apiFetch } from '../../lib/api.js';
 import { useRealtime } from '../../lib/realtime.js';
@@ -29,8 +29,6 @@ export function day(value: unknown, absent: string): string {
  * - 내 역할에 없는 권한은 **보이되 잠긴다** — 목록에서 빼면 "왜 이건 못 주지" 가 화면 밖에 남는다.
  *   단 `keep` 에 있는 것(이미 토큰에 담긴 것)은 풀어 둔다: 빼는 것은 언제나 안전하고, 역할이 좁아진 뒤에
  *   남은 권한을 사람이 치울 길이 있어야 한다.
- * - 사람 전용 권한은 **숨기지 않고 비활성으로 보인다**(REQ-WEB-027 · D-08). 보이되 고를 수 없는 것이 규칙을
- *   가르친다.
  * - 권한마다 **무엇을 허락하는지** 한 줄을 붙인다(SET-14) — 코드는 그대로 둔다: 스킬 · 매뉴얼이 그 이름으로 부른다.
  */
 export function ScopeChecklist({
@@ -40,7 +38,6 @@ export function ScopeChecklist({
   keep = [],
   onToggle,
   testId = 'token-scope',
-  humanOnlyTestId = 'human-only-scope',
 }: {
   /** 그 프로젝트에서 내 역할이 가진 권한 */
   myScopes: ReadonlySet<string>;
@@ -51,7 +48,6 @@ export function ScopeChecklist({
   keep?: readonly string[];
   onToggle: (scope: string, on: boolean) => void;
   testId?: string;
-  humanOnlyTestId?: string;
 }): React.JSX.Element {
   const t = useT();
   return (
@@ -85,23 +81,6 @@ export function ScopeChecklist({
           </label>
         );
       })}
-      {HUMAN_ONLY_SCOPES.map((scope) => (
-        <label
-          key={scope}
-          data-testid={humanOnlyTestId}
-          title={t('settings.tokens.human_only_title')}
-          className="flex cursor-not-allowed items-start gap-1.5 opacity-50"
-        >
-          <input type="checkbox" className="mt-0.5" disabled checked={false} readOnly />
-          <span className="flex flex-col">
-            <span>
-              <code className="font-mono">{scope}</code>{' '}
-              <span className="text-text-faint">{t('settings.tokens.human_only')}</span>
-            </span>
-            <span className="text-text-faint">{t(`scope.desc.${scope}`)}</span>
-          </span>
-        </label>
-      ))}
     </fieldset>
   );
 }

@@ -111,15 +111,19 @@ describe('PAT 발급 (EP-TOK-02)', () => {
     expect(issued.scopes).toEqual(['spec:read']);
   });
 
-  it('사람 전용 권한은 부여 자체가 불가능하다 — 정책이 아니라 불변식이다', async () => {
-    await expect(
-      auth.issueToken({
-        projectId,
-        userId,
-        name: '위험한 토큰',
-        scopes: ['spec:read', 'approval:decide'],
-      }),
-    ).rejects.toMatchObject({ code: NERV_ERROR.FORBIDDEN });
+  it('결재 · 답변 권한은 고르면 준다 — 역할에 없는 것은 검증할 때 빠진다(2026-12-24 사람 결정)', async () => {
+    const issued = await auth.issueToken({
+      projectId,
+      userId,
+      name: '결정 옵트인',
+      scopes: ['spec:read', 'approval:decide', 'question:answer'],
+    });
+    expect(issued.scopes).toEqual(['spec:read', 'approval:decide', 'question:answer']);
+    // 이 사람은 developer 다 — 답변은 남고 결재는 빠진다
+    expect([...(await auth.verifyPat(issued.token)).scopes].sort()).toEqual([
+      'question:answer',
+      'spec:read',
+    ]);
   });
 
   it('spec:approve 는 고르면 준다 — 옵트인 권한이다(2026-10-11 사람 결정)', async () => {

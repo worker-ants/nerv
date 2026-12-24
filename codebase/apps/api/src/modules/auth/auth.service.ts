@@ -21,7 +21,6 @@ import {
   effectiveGatePolicy,
   GatePolicySchema,
   isAgentScope,
-  isHumanOnlyScope,
   memberRole,
   msg,
   NERV_ERROR,
@@ -146,7 +145,7 @@ export class AuthService {
 
   /**
    * PAT 발급. 원문은 **이 응답에서 한 번만** 나간다 — 서버는 해시만 보관한다.
-   * 사람 전용 권한은 요청에 섞여도 부여하지 않는다(불변식 — api.md §1.3).
+   * 권한은 토큰 어휘(`AGENT_SCOPES`)에 있는 것만 담는다(api.md §1.3).
    */
   /** EP-AUTH-01 — 프로필 + 멤버십·역할 목록. 웹 셸의 첫 질문("나는 누구이고 무엇을 볼 수 있나")의 답이다. */
   async me(userId: string): Promise<Record<string, unknown>> {
@@ -1409,19 +1408,12 @@ export class AuthService {
   }
 
   /**
-   * 토큰에 담을 권한 — 발급(EP-TOK-02)과 고치기(EP-TOK-05)가 **같은 검사**를 쓴다. 두 벌이면 언젠가 한쪽만
-   * 사람 전용 권한을 막는다. 사람 전용은 403, 어휘 밖은 409 이고, 중복은 한 번만 담는다.
+   * 토큰에 담을 권한 — 발급(EP-TOK-02)과 고치기(EP-TOK-05)가 **같은 검사**를 쓴다. 어휘 밖은 409 이고, 중복은 한 번만
+   * 담는다. 사람 전용 권한을 403 으로 막던 갈래는 그런 권한이 없어져 뺐다(2026-12-24 사람 결정 · REQ-API-361).
    *
    * **역할과 교집합하지 않는다**(아래 `issueToken` 의 결정과 같다). 상한은 검증(`verifyPat`)이 그 순간의 역할로 건다.
    */
   private tokenScopes(requested: readonly string[]): AgentScope[] {
-    const humanOnly = requested.filter(isHumanOnlyScope);
-    if (humanOnly.length > 0) {
-      throw new NervError(NERV_ERROR.FORBIDDEN, msg('error.auth.human_only_scope'), {
-        kind: 'human_only_scope',
-        scopes: humanOnly,
-      });
-    }
     const unknown = requested.filter((s) => !isAgentScope(s));
     if (unknown.length > 0) {
       throw new NervError(NERV_ERROR.PRECONDITION, msg('error.auth.unknown_scope'), {

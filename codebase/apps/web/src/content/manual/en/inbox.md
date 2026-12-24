@@ -254,3 +254,7 @@ The draft starts with the same body as the approved version; a person or an agen
 Use the **Type** row above the list to pick a card type: spec approval, change request, plan approval, question, escalation, finding downgrade, gate bypass. In the waiting tab each type shows how many cards are waiting. These counts use the same conditions regardless of which type you picked.
 
 **Escalation** shows escalation cards together with **questions that carry a reason**. Those questions keep the question card layout and also appear under **Question**. Escalation cards that were sent to a change request appear under **Change request**. The type you pick stays in the address (`?kind=`), and it stays when you switch tabs or the organization and project pane.
+
+## Handling cards from an agent session {#from-session}
+
+If you are working in Claude Code, you can decide cards and answer questions from the session without switching to the web. Run [`/nerv:inbox`](/help/agents#skills). The rules, including when a reason is required, are the same as on this screen, and a card handled in a session shows as handled here too. Gates can be bypassed on the web only.
