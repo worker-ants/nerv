@@ -53,7 +53,7 @@
     <h1>코드베이스와 배포</h1>
     <p class="lead">NERV MVP의 저장소 구조와 배포 산출물의 정본. <b>애플리케이션·패키지 코드 전체를 저장소 <code>codebase/</code> 하위에 두는</b> pnpm 모노레포(<code>apps/web</code> · <code>apps/api</code> · <code>apps/cli</code> · <code>packages/schema</code>)와 배포 트리를 확정하고, REST·MCP·WebSocket·SSE·ingest 다섯 표면이 <b>같은 도메인 서비스를 DI로 주입받는</b> NestJS 모듈 맵(D-05의 실물), 실시간 방송 MQ(Valkey pub/sub), docker-compose.yml 전문, <code>.env</code> 전표, kustomize base/overlays와 Deployment·Job·Ingress 스켈레톤까지 — 구현 착수 가능한 실물로 기술한다.</p>
     <div class="meta-line">
-      <span>버전 v2.35 (2026-12-10)</span>
+      <span>버전 v2.36 (2026-12-24)</span>
       <span>원본: <code>docs/04-mvp/codebase.md</code></span>
       <span>스펙 ID: <code>SPC-MVP-CODEBASE</code> · 요구 ID: REQ-CB-001~046</span>
       <span class="refs">참조하는 문서: <a href="architecture.html">3.2</a> · <a href="spec-workflow.html">3.5</a> · <a href="roadmap.html">3.7</a> · <a href="scope.html">4.1</a> · <a href="database.html">4.3</a> · <a href="api.html">4.4</a> · <a href="screens.html">4.5</a> · <a href="plugin.html">4.6</a> · <a href="importer.html">4.7</a> · <a href="backlog.html">4.8</a> · <a href="glossary.html">용어 사전</a> · <a href="index.html">개요</a> · <a href="../../README.md">README</a> · <a href="../../AGENTS.md">AGENTS.md</a></span>
@@ -192,7 +192,7 @@
       <tr><td><code>apps/api</code></td><td><code>@nerv/api</code></td><td>REST + MCP + WebSocket + SSE + ingest 다섯 표면과 도메인 서비스, 워커 잡(같은 코드베이스, 엔트리 분리)</td><td>스키마·타입 선언(<code>@nerv/schema</code>에서만 import)</td></tr>
       <tr><td><code>apps/cli</code></td><td><code>@nerv/cli</code></td><td>임포터 — 스캔·파싱·규칙 판정·리포트·매니페스트, EP-IMP-01~06 호출(<a href="importer.html">4.7 스펙 임포터</a> §3) · 컷오버 보고(<code>nerv cutover report</code> — EP-REV-10 과 체크아웃의 <code>git log</code> · §3.7)</td><td>DB 접속(<code>DATABASE_URL</code> 미사용·DB 드라이버 미의존), 도메인 판정</td></tr>
       <tr><td><code>packages/schema</code></td><td><code>@nerv/schema</code></td><td>drizzle 테이블 선언, zod 스키마(임포트 배치·프로파일 포함), 도메인 상수·이벤트 이름·에러 코드, <b>문구 카탈로그와 번역기</b>(§3.4), <b>표면이 공유하는 순수 판정</b>(§3.1), <b>AGENTS.md 템플릿과 렌더</b>(2026-10-16 — 서버가 렌더하는데 서버 이미지에는 플러그인 폴더가 없다 · <a href="plugin.html">4.6 플러그인</a> §5.3), 마이그레이션 파일</td><td>런타임 로직(위 다섯 + 마이그레이터만). 판정은 <b>던지지 않고 문구를 모른다</b> — 에러로 옮기는 것도 화면 문구로 옮기는 것도 표면의 일이다</td></tr>
-    <tr><td><code>plugin-test</code></td><td><code>@nerv/plugin-test</code></td><td><code>plugin/</code>(에이전트 호스트에 <b>배포되는 파일 묶음</b> — 스킬 7종·훅·statusline·서브에이전트 · <a href="plugin.html">4.6 플러그인과 온보딩</a> §1~§3 전문의 실물)의 테스트 — 문서 대조 · 스크립트 실행. 워크스페이스인 이유는 그 테스트를 <code>pnpm test</code>에 태우기 위해서다</td><td><code>plugin/</code> 안에 파일 두기 — 그 폴더는 설치하면 통째로 복사된다(2026-10-16 · REQ-PLG-037). 빌드 산출물·런타임 코드(JS 번들 없음)</td></tr>
+    <tr><td><code>plugin-test</code></td><td><code>@nerv/plugin-test</code></td><td><code>plugin/</code>(에이전트 호스트에 <b>배포되는 파일 묶음</b> — 스킬 8종·훅·statusline·서브에이전트 · <a href="plugin.html">4.6 플러그인과 온보딩</a> §1~§3 전문의 실물)의 테스트 — 문서 대조 · 스크립트 실행. 워크스페이스인 이유는 그 테스트를 <code>pnpm test</code>에 태우기 위해서다</td><td><code>plugin/</code> 안에 파일 두기 — 그 폴더는 설치하면 통째로 복사된다(2026-10-16 · REQ-PLG-037). 빌드 산출물·런타임 코드(JS 번들 없음)</td></tr>
       <tr><td><code>deploy/*</code>(저장소 루트)</td><td>—</td><td>compose·Dockerfile·kustomize 산출물. 이 문서가 정본</td><td>애플리케이션 코드</td></tr>
     </tbody>
   </table></div>
@@ -283,7 +283,7 @@ overrides:
 
       <rect x="188" y="44" width="172" height="56" rx="9" fill="var(--bg-elev)" stroke="var(--border-strong)"/>
       <text x="274" y="67" text-anchor="middle" fill="var(--text)" font-family="var(--font)" font-size="12.5" font-weight="700">MCP 게이트웨이</text>
-      <text x="274" y="85" text-anchor="middle" fill="var(--text-mute)" font-family="var(--font)" font-size="10.5">POST /mcp · nerv_* 27종</text>
+      <text x="274" y="85" text-anchor="middle" fill="var(--text-mute)" font-family="var(--font)" font-size="10.5">POST /mcp · nerv_* 32종</text>
 
       <rect x="372" y="44" width="158" height="56" rx="9" fill="var(--bg-elev)" stroke="var(--border-strong)"/>
       <text x="451" y="67" text-anchor="middle" fill="var(--text)" font-family="var(--font)" font-size="12.5" font-weight="700">ingest 컨트롤러</text>
@@ -422,9 +422,9 @@ overrides:
       approval.controller.ts
       approval.module.ts
       approval.service.ts     # 받은 요청 — 결정 · 지시자≠승인자 검사 · 바로 승인(제출 + 내 결정)
-      approval.tools.ts       # MCP — nerv_spec_approve (A3 · 사람이 세션에서 대답한 승인)
+      approval.tools.ts       # MCP — nerv_spec_approve · nerv_approval_list · nerv_approval_decide (사람이 세션에서 대답한 결정)
       question.service.ts     # 질문 생성 · 폴링 · awaiting_input 전이
-      question.tools.ts       # MCP — nerv_question_create
+      question.tools.ts       # MCP — nerv_question_create · cancel · list · answer
       session-wake.ts         # 기다리던 세션을 깨운다 — 결정 · 만료 · 에스컬레이션 카드가 같은 규칙을 쓴다 (REQ-API-134 · 335)
     auth/
       auth.controller.ts        # REST — 조직 · 프로젝트 · 멤버 · 토큰(S8)
@@ -511,7 +511,7 @@ overrides:
       spec.controller.ts        # REST — tree · get · 버전 · draft · check · submit · 코멘트 · baselines · manifest · CR · 영향 미리보기
       spec.module.ts
       spec.service.ts           # 초안 upsert · base_hash 비교-교환 · 편집 리스 · 전이 · 사전 검토
-      spec.tools.ts             # MCP — nerv_spec_* 7종 (§2.3 표)
+      spec.tools.ts             # MCP — nerv_spec_* 12종 (§2.3 표)
     task/
       claim.module.ts
       claim.service.ts       # 원자적 클레임 · scope 겹침 검사 · 리스 연장 (D-04)
@@ -573,7 +573,7 @@ overrides:
       <tr><td><code>SpecModule</code></td><td><code>spec</code> <code>spec_version</code> <code>requirement</code> <code>requirement_version</code> <code>spec_relation</code> <code>spec_comment</code> <code>change_request</code> <code>spec_baseline</code> <code>spec_baseline_item</code> <b><code>attachment</code></b></td><td><code>nerv_spec_tree</code> <code>nerv_spec_search</code> <code>nerv_spec_get</code>(P0) · <code>nerv_spec_draft_upsert</code> <code>nerv_spec_submit_review</code> <code>nerv_spec_check</code> <code>nerv_spec_comment_resolve</code>(P1)</td><td><code>…/projects/{p}/specs</code> · <code>…/projects/{p}/baselines</code></td></tr>
       <tr><td><code>TaskModule</code></td><td><code>task</code> <code>task_dependency</code> <code>claim</code> <code>evidence</code></td><td><code>nerv_task_next</code> <code>nerv_task_claim</code> <code>nerv_task_heartbeat</code> <code>nerv_task_release</code>(P0) · <code>nerv_task_update</code>(P1)</td><td><code>…/projects/{p}/tasks</code></td></tr>
       <tr><td><code>SessionModule</code></td><td><code>agent_session</code> <code>activity</code> <b><code>activity_summary</code></b></td><td><code>nerv_bootstrap</code>(P0) · <code>nerv_session_event</code>(P1)</td><td><code>…/projects/{p}/sessions</code> + <code>/ingest/hooks/*</code></td></tr>
-      <tr><td><code>ApprovalModule</code></td><td><code>approval</code> <code>question</code></td><td><code>nerv_question_create</code> <code>nerv_spec_approve</code>(P1)</td><td><code>…/projects/{p}/approvals</code> · <code>…/questions</code></td></tr>
+      <tr><td><code>ApprovalModule</code></td><td><code>approval</code> <code>question</code></td><td><code>nerv_question_create</code> <code>nerv_spec_approve</code>(P1) · <code>nerv_approval_list</code> <code>nerv_approval_decide</code> <code>nerv_question_list</code> <code>nerv_question_answer</code>(P2 · 2026-12-24)</td><td><code>…/projects/{p}/approvals</code> · <code>…/questions</code></td></tr>
       <tr><td><code>ReviewModule</code></td><td><code>review_session</code> <code>reviewer_report</code> <code>finding</code> <code>finding_occurrence</code> <code>resolution</code> <b><code>finding_comment</code></b> <b><code>gate_verdict_comparison</code></b>(2026-10-16)</td><td><code>nerv_review_submit</code> <code>nerv_finding_resolve</code></td><td><code>…/projects/{p}/reviews</code> · <code>…/findings</code> · <code>…/gates/reviews</code> 계열 11종(EP-REV-01 ~ 10 · 08b)</td></tr>
       <tr><td><code>EventModule</code></td><td><code>event</code> <code>notification</code></td><td>—</td><td><code>…/projects/{p}/events</code> + WebSocket · SSE(<code>/sse/*</code>)</td></tr>
       <tr><td><code>ImportModule</code></td><td>(소유 테이블 없음 — Spec·Task 계열에 소급 적재)</td><td>— (도구 없음 — <a href="importer.html">4.7 스펙 임포터</a> §3.6)</td><td><code>…/projects/{p}/import/*</code></td></tr>
@@ -582,7 +582,7 @@ overrides:
 
   <p><b>모듈이 소유하지 않는 넷</b>(2026-09-06 명시 — 예전에는 "29종 전수 배정" 이라 적고 실제로는 넷이 어느 모듈에도 없었다). <code>idempotency_key</code> 는 <b>횡단 인프라</b>라 <code>common/idempotency.*</code> 가 소유하고 모듈에 붙지 않는다(멱등은 표면의 성질이지 도메인의 성질이 아니다). <code>spec_chunk_embedding</code> 은 <b>파생 인덱스</b>라 소유자가 아니라 워커 잡(<code>embedding.job.ts</code>)이 갱신한다. 인증 인프라 3종(<code>auth_session</code>·<code>auth_account</code>·<code>auth_verification</code>)은 better-auth 가 소유한다 — 우리 모듈이 읽지도 쓰지도 않는다. <b>넷은 도메인 33종 밖이고, 그래서 위 표의 검산 대상이 아니다.</b></p>
 
-  <p>합계 검산(2026-10-11 실측): <b>카탈로그 27종</b> = P0 8 · P1 16 · P2 3 — 정본은 <a href="agent-integration.html">3.4</a> §2.3 이고 MVP 범위(24종)는 <a href="scope.html">4.1</a> §4.2 다. 예전에는 "P0 8 + P1 8 = 16종, 카탈로그 18종" 이라 적혀 있었다. 기준선은 새 도구 없이 기존 도구의 입력 확장(<code>nerv_spec_get</code>의 <code>baseline</code>)과 REST(EP-SPEC-11~14)로 노출된다. 테이블 5+9+4+2+2+5+2 = <b>29종</b>.</p>
+  <p>합계 검산(2026-12-24 실측): <b>카탈로그 32종</b> = P0 8 · P1 16 · P2 8 — 정본은 <a href="agent-integration.html">3.4</a> §2.3 이고 MVP 범위(24종)는 <a href="scope.html">4.1</a> §4.2 다. 예전에는 "P0 8 + P1 8 = 16종, 카탈로그 18종" 이라 적혀 있었다. 기준선은 새 도구 없이 기존 도구의 입력 확장(<code>nerv_spec_get</code>의 <code>baseline</code>)과 REST(EP-SPEC-11~14)로 노출된다. 테이블 5+9+4+2+2+5+2 = <b>29종</b>.</p>
 
   <h3>2.4 표면별 규약</h3>
 

@@ -58,10 +58,26 @@ function httpHooks(): { event: string; hook: Record<string, unknown> }[] {
 // 부른다 — `import` 와 달리 부르는 것이 패키지 안에 있다.
 // `approve` 는 2026-10-11 에 들어왔다(4.6 §2.8 · 사람 결정). 사람이 세션에서 대답한 승인을 전한다 — 그 도구는
 // A3 라 이 스킬의 `allowed-tools` 에도 없다.
-const SKILLS = ['next', 'spec', 'impl', 'question', 'review', 'mirror', 'approve'] as const;
+// `inbox` 는 2026-12-24 에 들어왔다(4.6 §2.9 · 사람 결정). 사람이 세션에서 대답한 결재와 답변을 전한다.
+const SKILLS = [
+  'next',
+  'spec',
+  'impl',
+  'question',
+  'review',
+  'mirror',
+  'approve',
+  'inbox',
+] as const;
 
 /** A3 도구 — 호출마다 사람이 허용한다. 어느 스킬의 `allowed-tools` 에도 넣지 않는다(4.6 §2.0) */
-const A3_TOOLS = ['nerv_spec_submit_review', 'nerv_spec_approve'] as const;
+const A3_TOOLS = [
+  'nerv_spec_submit_review',
+  'nerv_spec_approve',
+  'nerv_approval_decide',
+  'nerv_question_answer',
+  'nerv_spec_rename',
+] as const;
 
 describe('REQ-PLG-001 — 배치된 파일이 문서 §2~§3 전문과 같다', () => {
   it.each(SKILLS)('skills/%s/SKILL.md', (skill) => {
@@ -116,13 +132,6 @@ describe('REQ-PLG-003 — A3 도구는 어느 스킬의 allowed-tools 에도 없
       expect(frontmatter, `${skill} 스킬의 머리말에 ${tool} 이 있다`).not.toContain(tool);
     }
   });
-
-  it('결재 카드를 내리는 도구는 없다 — 그 권한(approval:decide)은 사람 전용이다', () => {
-    for (const skill of SKILLS) {
-      const frontmatter = file(`skills/${skill}/SKILL.md`).split('---')[1] ?? '';
-      expect(frontmatter).not.toContain('nerv_approval_decide');
-    }
-  });
 });
 
 /**
@@ -157,6 +166,36 @@ describe('REQ-PLG-029 — approve 스킬은 사람의 대답 뒤에만 승인한
     expect(readShipped('codex/AGENTS.md')).toContain(
       'Codex 에서는 승인 도구 `nerv_spec_approve` 를 부르지 않는다',
     );
+  });
+});
+
+/**
+ * **결재와 답변도 사람의 대답이 있어야 전한다**(2026-12-24 사람 결정 · REQ-PLG-046). REQ-PLG-029 와 같은 규칙이고
+ * 서버 쪽 판정은 4.4 REQ-API-361 ~ 364 의 L2 가 본다. A3 도구의 `ask` 설정은 위의 검사가 함께 본다.
+ */
+describe('REQ-PLG-046 — inbox 스킬은 사람의 대답 뒤에만 결정을 전한다', () => {
+  it('대답 · 본 지문 · 선택지의 글자 · 큐 금지 · 게이트 면제 금지가 적혀 있다', () => {
+    const md = file('skills/inbox/SKILL.md');
+    expect(md).toContain('분명히 답했을 때만');
+    expect(md).toContain('미리 받은 허락은 대답이 아니다');
+    expect(md).toContain('seen_content_hash');
+    expect(md).toContain('에이전트가 대신 고르지 않는다');
+    expect(md).toContain('있는 그대로 넣는다');
+    expect(md).toContain('큐에 넣지 않는다');
+    expect(md).toContain('게이트 면제를 시도하지 않는다');
+  });
+
+  it('제목 변경은 본 제목을 함께 보낸다', () => {
+    const md = file('skills/spec/SKILL.md');
+    expect(md).toContain('nerv_spec_rename');
+    expect(md).toContain('seen_title');
+  });
+
+  it('Codex 초안은 세 도구를 부르지 말라고 한다', () => {
+    const md = readShipped('codex/AGENTS.md');
+    for (const tool of ['nerv_approval_decide', 'nerv_question_answer', 'nerv_spec_rename']) {
+      expect(md).toContain(tool);
+    }
   });
 });
 

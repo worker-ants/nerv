@@ -119,6 +119,8 @@ export const MANUAL_SECTION_IDS = {
     'escalations',
     'drift-change-requests',
     'kinds',
+    // 에이전트 세션에서 결재 · 답변(2026-12-24 · REQ-PLG-046)
+    'from-session',
   ],
   // 컷오버 보고(2026-10-16 · 사람 결정 D6 · CLI `nerv cutover report`) — 새 절은 끝에 둔다
   agents: [

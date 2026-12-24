@@ -1,8 +1,10 @@
-// MCP — nerv_question_create. 사람의 답변(EP-QST-02)은 REST 전용이다(api.md §4).
+// MCP — nerv_question_create · cancel · list · answer. 답하는 것은 사람이다 — `nerv_question_answer` 는 사람이 세션에서
+// 고른 답을 전하는 A3 도구다(2026-12-24 사람 결정 · REQ-API-363).
 import { Injectable } from '@nestjs/common';
 import type { NervToolDefinition, NervToolProvider } from '../../mcp/tool-registry.js';
 import { wrapText } from '../../mcp/untrusted.js';
 import { requireSession } from '../session/session.tools.js';
+import { ApprovalService } from './approval.service.js';
 import { QuestionService } from './question.service.js';
 import type { QuestionResult } from './question.service.js';
 
@@ -21,7 +23,10 @@ function urgencyOf(input: Record<string, unknown>): 'blocking' | 'normal' {
 
 @Injectable()
 export class QuestionTools implements NervToolProvider {
-  constructor(private readonly questions: QuestionService) {}
+  constructor(
+    private readonly questions: QuestionService,
+    private readonly approvals: ApprovalService,
+  ) {}
 
   readonly tools: readonly NervToolDefinition[] = [
     {
@@ -118,6 +123,61 @@ export class QuestionTools implements NervToolProvider {
           sessionId: requireSession(ctx),
           isAgent: true,
         }),
+    },
+    {
+      // REST 의 목록(EP-QST-01)과 같은 권한이다 — 읽기는 처음부터 토큰에 열려 있었다
+      name: 'nerv_question_list',
+      tier: 'A1',
+      phase: 'P2',
+      summaryKey: 'mcp.tool.question_list',
+      scope: 'spec:read',
+      inputSchema: { type: 'object', properties: {} },
+      handler: async (_input, ctx) => {
+        const rows = await this.approvals.questions({ projectId: ctx.projectId, status: 'open' });
+        return {
+          items: rows.map((row) => ({
+            ...row,
+            question_id: row['id'],
+            own: ctx.sessionId !== null && row['session_id'] === ctx.sessionId,
+            ...(typeof row['body_md'] === 'string'
+              ? {
+                  body_md: wrapText('question', row['body_md'], { question_id: String(row['id']) }),
+                }
+              : {}),
+          })),
+          total: rows.length,
+        };
+      },
+    },
+    {
+      name: 'nerv_question_answer',
+      tier: 'A3',
+      phase: 'P2',
+      summaryKey: 'mcp.tool.question_answer',
+      scope: 'question:answer',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          question_id: { type: 'string' },
+          answer_key: { type: 'string', description: 'mcp.arg.answer_key' },
+          answer_md: { type: 'string', description: 'mcp.arg.answer_md' },
+          session_id: { type: 'string', description: 'mcp.arg.session_id' },
+          idempotency_key: { type: 'string' },
+        },
+        required: ['question_id'],
+      },
+      handler: async (input, ctx) => {
+        const { session_id: askedBy, status } = await this.questions.answer({
+          projectId: ctx.projectId,
+          questionId: String(input['question_id'] ?? ''),
+          userId: ctx.principal.userId,
+          actor: { userId: ctx.principal.userId, isAgent: ctx.principal.isAgent },
+          answerKey: typeof input['answer_key'] === 'string' ? input['answer_key'] : null,
+          answerMd: typeof input['answer_md'] === 'string' ? input['answer_md'] : null,
+          viaSessionId: requireSession(ctx),
+        });
+        return { status, asked_by_session_id: askedBy };
+      },
     },
   ];
 }

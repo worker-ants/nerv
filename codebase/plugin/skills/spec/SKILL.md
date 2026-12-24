@@ -1,6 +1,6 @@
 ---
 name: spec
-description: NERV 스펙의 조회·초안 작성·사전 검토·코멘트 해소·검토 요청·옛 버전으로 되돌리기. 기획자의 주 작성 경로이며, 개발자가 구현 중 스펙 결함을 만났을 때도 사용한다. 서브커맨드 - new / edit / check / comments / submit / revert.
+description: NERV 스펙의 조회·초안 작성·사전 검토·코멘트 해소·검토 요청·옛 버전으로 되돌리기·제목 바꾸기. 기획자의 주 작성 경로이며, 개발자가 구현 중 스펙 결함을 만났을 때도 사용한다. 서브커맨드 - new / edit / check / comments / submit / revert / title.
 paths:
   - "spec/**"
 allowed-tools:
@@ -205,8 +205,8 @@ allowed-tools:
    이어받는다(뺏어도 본문은 `base_hash` 가 지킨다 — 리스는 신호이고 지문이 자물쇠다).
 3. **제목·부모·타입은 이 호출로 바꾸지 못한다.** 기존 문서에 현재와 다른 값을 실으면
    `meta_change_not_allowed`(409)가 오고 **본문도 저장되지 않는다** — 트리는 거버넌스
-   대상이라 사람이 웹에서 바꾼다(EP-SPEC-15). 그 셋을 정할 수 있는 것은 **새 문서를 만들
-   때뿐**이다(위 create 2). 옮기거나 이름을 바꿔야 한다고 판단했으면 **본문만 저장하고,
+   대상이라 부모·타입은 사람이 웹에서 바꾸고(EP-SPEC-15), 제목은 title 절차로 바꾼다. 그 셋을 정할 수 있는 것은 **새 문서를 만들
+   때뿐**이다(위 create 2). 옮겨야 한다고 판단했으면 **본문만 저장하고,
    무엇을 어디로 옮겨야 하는지를 사람에게 말한다** — 409 응답의 `web_url` 이 그 문서의
    자리다. 애초에 그 셋은 기존 문서를 고칠 때 **넣지 않는 것**이 맞다.
 4. 응답의 `delta`(요구사항 added·modified·removed + 줄 수)·검증 경고·`relations` 를
@@ -280,6 +280,18 @@ convention-compliance / requirement-shape / task-coherence / base-continuity) �
   그 초안을 이어 쓸지, 그 초안을 옛 본문으로 바꿀지(edit 절차 · `allow_shrink` 는 사람이 확인한 뒤) 사람에게 묻는다.
 - 검토 중인 버전이 있으면 `in_review_pending` 이다 — 결재가 끝날 때까지 기다린다.
 
+### title — 제목 바꾸기 (A3 · 사람 승인 필수)
+사람이 문서의 제목을 바꿔 달라고 할 때 쓴다. 제목은 버전에 들지 않는 값이라 검토를 거치지 않고 바로 바뀐다.
+키 · 본문 · 상태는 그대로다. Claude Code 에서만 쓴다. Codex 에서는 웹의 문서 화면에서 바꾸라고 안내한다.
+
+1. `nerv_spec_get`(`spec_id`, `basis`=`latest`)으로 지금 제목을 읽는다.
+2. 문서 키와 함께 지금 제목 → 새 제목을 보여 주고 바꿀지 묻는다. 사람이 새 제목까지 직접 말했으면 다시 묻지 않는다.
+   에이전트가 지은 제목이면 사람이 그 제목으로 정했을 때만 다음으로 간다.
+3. `nerv_spec_rename`(`spec_id`, `title`, `seen_title`=<1에서 읽은 제목>, `idempotency_key`)을 부른다. 이 도구는
+   allowed-tools 에 없다 — **매 호출 사람 승인을 거치는 것이 정상이다.** 권한은 `spec:meta`(admin · planner)다.
+4. 응답의 `previous_title` · `title` · `web_url` 을 보고한다. 본문 첫 줄의 `# 제목` 은 이 호출로 바뀌지 않는다.
+   다르면 그 사실을 알리고, 고치려면 edit 절차로 초안을 만들지 묻는다.
+
 ## 에러 대응
 
 | 코드 | 대응 |
@@ -292,7 +304,9 @@ convention-compliance / requirement-shape / task-coherence / base-continuity) �
 | NERV_PRECONDITION `requirement_owned` | 승인하려는 버전이 다른 문서가 가진 요구사항 번호를 정의했다(details 의 `owned` — 번호와 가진 문서). 결재자에게 거절을 부탁하고 새 번호를 받아 edit 절차로 바꾼다 |
 | NERV_DRAFT_LEASED | 다른 **세션**이 편집 리스 보유(같은 사람이어도 온다) — details 의 `holder`·`expires_at` 를 사람에게 보고한다. 상대가 살아 있으면 기다리거나 nerv_question_create, 죽은 세션이면 `takeover: true` 로 이어받는다 |
 | NERV_APPROVAL_REQUIRED | 이 스킬의 도구는 내지 않는다 — 오면 `approval_id` 를 사람에게 보고하고 멈춘다 |
-| NERV_HUMAN_ONLY | 웹 딥링크를 사람에게 전달하고 대기(삭제 · 결재 카드의 결정 등은 도구가 존재하지 않는다. 세션에서의 승인은 /nerv:approve 다) |
+| NERV_PRECONDITION `stale_title` | 그 사이 제목이 바뀌었다(details 의 `current`). 지금 제목을 다시 보여 주고 바꿀지 묻는다 |
+| NERV_FORBIDDEN `missing_scope`(`spec:meta`) | 토큰에 제목을 바꿀 권한이 없다. admin · planner 면 웹 설정의 에이전트 토큰 목록에서 이 토큰의 [편집]으로 켜 달라고 안내한다. 다른 역할이면 admin · planner 에게 부탁하라고 안내한다 |
+| NERV_HUMAN_ONLY | 웹 딥링크를 사람에게 전달하고 대기(보관 · 이동 등은 도구가 존재하지 않는다. 세션에서의 승인은 /nerv:approve, 결재 카드의 결정은 /nerv:inbox 다) |
 | NERV_RATE_LIMIT | retry_after_s 준수 |
 | NERV_UNAVAILABLE | 읽기는 .nerv/cache/, 쓰기는 .nerv/outbox/ 멱등 큐잉. **단 `details.kind` 가 `storage_unconfigured` 면 큐잉하지 않는다** — 서버에 스토리지 설정이 없다는 뜻이라 재시도로 풀리지 않는다. `details.missing` 의 환경변수를 사람에게 그대로 전한다 |
 | NERV_PRECONDITION `invalid_input` | 입력이 스키마와 어긋났다 — details 의 `missing`·`wrong_type`·`not_allowed` 가 **항목 이름**을 준다. 그 이름으로 고쳐 다시 부른다 |
@@ -308,6 +322,7 @@ convention-compliance / requirement-shape / task-coherence / base-continuity) �
 ## 금지
 
 - `spec/**` 미러 파일을 직접 편집하지 않는다.
+- 사람이 정하지 않은 제목으로 `nerv_spec_rename` 을 부르지 않는다. 오프라인 큐에도 넣지 않는다.
 - 이 스킬에서 스펙을 승인하지 않는다. 승인은 사람이 이 대화에서 승인한다고 답했을 때 /nerv:approve 절차로만 한다.
 - 게이트 면제를 시도하지 않는다. 사람 전용이며 도구도 존재하지 않는다.
 - 다른 문서를 **제목이나 맨 키로만** 가리키지 않는다. 링크가 아니면 관계가 아니다.

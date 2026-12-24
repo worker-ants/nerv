@@ -53,7 +53,7 @@
     <h1>용어 사전</h1>
     <p class="lead">문서 세트·화면 문구·매뉴얼·스킬이 공유하는 <b>용어의 정본</b>이다 — 한국어와 영어 둘 다. 표제어 60개에 대해 한국어 채택어·영문·코드 식별자·한 줄 뜻을 정하고, 채택으로 <b>치환되는 옛 표현</b>과 그 파급을 함께 적는다. 말투(합쇼체/해라체)의 규칙도 여기에 둔다.</p>
     <div class="meta-line">
-      <span>버전 v0.39 (2026-10-17)</span>
+      <span>버전 v0.40 (2026-12-24)</span>
       <span>원본: <code>docs/glossary.md</code></span>
       <span>용어를 쓰는 모든 문서가 이 문서를 인용한다</span>
       <span class="refs">참조하는 문서: <a href="clemvion-analysis.html">1.1</a> · <a href="pain-points.html">1.2</a> · <a href="spec-driven-development.html">2.1</a> · <a href="agent-orchestration.html">2.2</a> · <a href="collab-platforms.html">2.3</a> · <a href="integration-tech.html">2.4</a> · <a href="vision.html">3.1</a> · <a href="architecture.html">3.2</a> · <a href="data-model.html">3.3</a> · <a href="agent-integration.html">3.4</a> · <a href="spec-workflow.html">3.5</a> · <a href="ui-wireframes.html">3.6</a> · <a href="roadmap.html">3.7</a> · <a href="scope.html">4.1</a> · <a href="codebase.html">4.2</a> · <a href="database.html">4.3</a> · <a href="api.html">4.4</a> · <a href="screens.html">4.5</a> · <a href="plugin.html">4.6</a> · <a href="importer.html">4.7</a> · <a href="backlog.html">4.8</a> · <a href="index.html">개요</a> · <a href="../../README.md">README</a> · <a href="../../AGENTS.md">AGENTS.md</a></span>
@@ -144,7 +144,7 @@
       <tr><td><b>프로젝트</b></td><td>project</td><td><code>project</code></td><td>스펙·작업·리뷰가 사는 단위. 주소의 <code>slug</code> 가 이것을 가리킨다</td></tr>
       <tr><td><b>역할</b></td><td>role</td><td><code>member_role</code></td><td>사람이 조직·프로젝트에서 무엇을 할 수 있는지 정하는 여섯 값 — <code>admin</code>·<code>planner</code>·<code>designer</code>·<code>developer</code>·<code>qa</code>·<code>viewer</code></td></tr>
       <tr><td><b>소속</b> ← 스코프</td><td>membership scope</td><td><code>membership.project_id</code></td><td>멤버가 <b>조직 전체</b>인지 <b>특정 프로젝트</b>인지 — 사람이 어디까지 보이는가</td></tr>
-      <tr><td><b>권한</b> ← 스코프</td><td>scope</td><td><code>AGENT_SCOPES</code>·<code>HUMAN_ONLY_SCOPES</code></td><td>토큰이 할 수 있는 일. <code>resource:action</code> 표기로 11종이고, 그 위에 토큰이 가질 수 없는 <b>사람 전용 권한</b> <code>approval:decide</code>가 있다. <code>spec:approve</code>는 권장 묶음에 없는 옵트인 권한이다(2026-10-11)</td></tr>
+      <tr><td><b>권한</b> ← 스코프</td><td>scope</td><td><code>AGENT_SCOPES</code></td><td>토큰이 할 수 있는 일. <code>resource:action</code> 표기로 13종이다. 사람의 결정을 전하는 셋(<code>spec:approve</code> — 2026-10-11 · <code>approval:decide</code> · <code>question:answer</code> — 2026-12-24)은 권장 묶음에 없는 옵트인 권한이다</td></tr>
       <tr><td><b>토큰</b></td><td>personal access token</td><td><code>api_token</code></td><td>에이전트가 사람을 대신해 들고 다니는 열쇠. 발급 직후 한 번만 원문이 보이고, 역할보다 넓어질 수 없다. 약어 <code>PAT</code> 는 명세에서만 쓰고 화면에는 내지 않는다</td></tr>
       <tr><td><b>초대</b></td><td>invitation</td><td><code>invitation</code></td><td>이메일·역할·소속을 정해 만든 링크. 받는 사람이 로그인하면 자동으로 수락된다</td></tr>
     </tbody>

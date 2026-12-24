@@ -1,4 +1,4 @@
-// MCP — nerv_spec_* 7종 (docs/04-mvp/codebase.md §2.3 · api.md §4)
+// MCP — nerv_spec_* (docs/04-mvp/codebase.md §2.3 · api.md §4)
 //
 // 도구는 REST 컨트롤러와 **같은 SpecService 인스턴스**를 주입받는다 — 그것이 D-05 의 실물이고
 // E01-S02 의 수용 기준이다. 입력 zod 검증·idempotency_key 공통 처리는 ToolRegistry 위에서
@@ -10,6 +10,7 @@ import { NervError } from '../../common/nerv-exception.filter.js';
 import { csv } from '../../common/query-vocab.js';
 import type { NervToolDefinition, NervToolProvider } from '../../mcp/tool-registry.js';
 import { wrapSpecBody, wrapText } from '../../mcp/untrusted.js';
+import { requireSession } from '../session/session.tools.js';
 import { SearchService } from './search.service.js';
 import type { SearchResult } from './search.service.js';
 import { SpecCommentService } from './spec-comment.service.js';
@@ -28,6 +29,34 @@ export class SpecTools implements NervToolProvider {
   ) {}
 
   readonly tools: readonly NervToolDefinition[] = [
+    {
+      // 사람이 세션에서 확정한 제목만 전한다 — 부모 · 정렬 · 담당 역할은 사람 전용이다(2026-12-24 사람 결정 · REQ-API-364)
+      name: 'nerv_spec_rename',
+      tier: 'A3',
+      phase: 'P2',
+      summaryKey: 'mcp.tool.spec_rename',
+      scope: 'spec:meta',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          spec_id: { type: 'string', description: 'spec key (e.g. SUD-DSN-UI) or UUID' },
+          title: { type: 'string', description: 'mcp.arg.rename_title' },
+          seen_title: { type: 'string', description: 'mcp.arg.seen_title' },
+          session_id: { type: 'string', description: 'mcp.arg.session_id' },
+          idempotency_key: { type: 'string' },
+        },
+        required: ['spec_id', 'title', 'seen_title'],
+      },
+      handler: async (input, ctx) =>
+        this.specs.renameForSession({
+          projectId: ctx.projectId,
+          specRef: String(input['spec_id'] ?? ''),
+          title: String(input['title'] ?? ''),
+          seenTitle: String(input['seen_title'] ?? ''),
+          userId: ctx.principal.userId,
+          sessionId: requireSession(ctx),
+        }),
+    },
     {
       name: 'nerv_spec_tree',
       tier: 'A1',

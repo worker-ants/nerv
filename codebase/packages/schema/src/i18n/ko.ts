@@ -186,7 +186,6 @@ export const ko = {
   'error.auth.bad_origin':
     '허용되지 않은 주소에서 온 요청입니다. 로그인 세션을 쓰는 요청은 NERV 화면에서만 보낼 수 있습니다.',
   'error.auth.hook_missing': '훅 자격증명이 없습니다.',
-  'error.auth.human_only_scope': '사람 전용 권한은 토큰에 부여할 수 없습니다.',
   'error.auth.invalid': '자격증명이 유효하지 않습니다.',
   'error.attachment.too_large': '파일이 너무 큽니다. 첨부 파일은 10MB까지 올릴 수 있습니다.',
   'error.attachment.type':
@@ -308,6 +307,9 @@ export const ko = {
   'error.question.context_not_found':
     '{field}을(를) 찾을 수 없습니다. 실제로 있는 문서·작업·발견을 지정하세요.',
   'error.question.not_open': '열린 질문이 아닙니다.',
+  'error.question.answer_required': '선택지를 고르거나 답을 적어야 합니다.',
+  'error.question.unknown_option':
+    '이 질문의 선택지에 없는 답입니다. 선택지 문구를 그대로 보내세요.',
   'error.question.not_owner': '이 질문을 만든 세션만 취소할 수 있습니다.',
   'error.relation.auto_kind':
     'references 관계는 본문의 링크로 자동으로 만들어집니다. 직접 추가하면 다음 저장 때 지워집니다.',
@@ -990,6 +992,21 @@ export const ko = {
     '승인할 버전의 spec_version_id — 초안 저장 응답이나 nerv_spec_get(basis: "latest")이 준다',
   'mcp.arg.seen_content_hash':
     '사람에게 보여 준 버전의 content_hash. 그 뒤 본문이 바뀌었으면 승인하지 않고 거절한다',
+  'mcp.arg.approval_id': '결정할 카드의 id — nerv_approval_list의 items[].id',
+  'mcp.arg.approval_kind': '유형으로 좁힌다(쉼표 목록) — spec · cr · plan · finding · escalation',
+  'mcp.arg.approval_cursor': '다음 쪽 — 앞 응답의 next_cursor',
+  'mcp.arg.approval_decision':
+    '사람이 대답한 결정 — approve · reject · comment. escalation 카드에는 넣지 않고 resolution을 넣는다',
+  'mcp.arg.approval_comment':
+    '사람이 말한 사유 · 코멘트 · 근거. reject · comment · resolution이면 필수다',
+  'mcp.arg.approval_seen_hash':
+    '사람에게 보여 준 카드의 content_hash. 스펙 카드(subject_type: spec_version)를 승인할 때 필수다. 그 뒤 본문이 바뀌었으면 거절한다',
+  'mcp.arg.approval_resolution':
+    'escalation 카드의 처분 — fix(고칠 것) · wont_fix(유예) · dismissed(기각). 그 카드에만 넣는다',
+  'mcp.arg.answer_key': '사람이 고른 선택지 — options의 문구를 그대로 넣는다',
+  'mcp.arg.answer_md': '사람이 직접 말한 답이나 덧붙인 말. 선택지를 고르지 않았으면 필수다',
+  'mcp.arg.rename_title': '새 제목 — 사람이 확정한 문구를 그대로 넣는다',
+  'mcp.arg.seen_title': '사람에게 보여 준 지금 제목. 그 뒤 제목이 바뀌었으면 바꾸지 않고 거절한다',
   'mcp.arg.baseline':
     '기준선 이름 — 그 세트가 이 문서에 묶어 둔 버전을 읽는다. basis · version · task와 함께 줄 수 없다',
   'mcp.arg.basis':
@@ -1029,10 +1046,11 @@ export const ko = {
   'error.review.base_not_commit':
     'base_sha는 커밋 SHA(16진수 7~40자)여야 합니다. 브랜치 이름 대신 git rev-parse로 얻은 값을 넣으세요.',
   'error.spec.meta_change_not_allowed':
-    '스펙의 제목·상위 문서·종류는 여기서 바꿀 수 없습니다. 문서 구조는 사람이 웹에서 바꿉니다. 본문만 다시 보내세요.',
+    '스펙의 제목·상위 문서·종류는 여기서 바꿀 수 없습니다. 본문만 다시 보내세요. 제목은 사람이 확정하면 nerv_spec_rename으로 바꾸고, 상위 문서와 종류는 사람이 웹에서 바꿉니다.',
   'error.spec.key_taken':
     '이미 그 키를 쓰는 문서가 있습니다. 새로 만들지 말고 그 문서를 읽고 이어서 쓰세요(보관된 문서라면 복구하세요).',
   'error.spec.missing_fields': '새 스펙에는 key·title·type이 필요합니다.',
+  'error.spec.title_changed': '보여 준 뒤 제목이 바뀌었습니다. 지금 제목을 확인하고 다시 정하세요.',
   'error.spec.no_changes': '변경할 필드가 없습니다.',
   'error.spec.not_draft': '초안 상태가 아닙니다({status}).',
   'error.spec.submit_not_author': '제출은 작성자 본인 또는 planner·admin만 할 수 있습니다.',
@@ -1218,6 +1236,16 @@ export const ko = {
   'mcp.tool.request_review': '초안 완료 후 사람 검토 요청',
   'mcp.tool.approve_on_reply':
     '사람이 이 세션에서 승인한다고 답했을 때 — 초안을 검토 요청과 승인 한 번으로 확정한다',
+  'mcp.tool.approval_list':
+    '사람이 받은 요청을 보거나 결정하겠다고 할 때 — 토큰 주인이 결정할 결재 카드를 읽는다(이 프로젝트만)',
+  'mcp.tool.approval_decide':
+    '사람이 이 세션에서 카드를 보고 결정을 답했을 때 — 그 결정(승인 · 거절 · 코멘트 · 처분)을 전한다',
+  'mcp.tool.question_list':
+    '사람이 답을 기다리는 질문을 보겠다고 할 때 — 열린 질문과 선택지를 읽는다',
+  'mcp.tool.question_answer':
+    '사람이 이 세션에서 질문의 선택지를 골랐을 때 — 그 답을 물어본 세션에 전한다. 에이전트가 스스로 고르지 않는다',
+  'mcp.tool.spec_rename':
+    '사람이 이 세션에서 스펙의 새 제목을 확정했을 때 — 제목만 바꾼다. 본문 · 버전 · 키는 그대로다',
   'mcp.tool.session_end': '세션 종료·작업 전환·중단',
   'mcp.tool.spec_explore': '스펙 탐색 시작',
   'mcp.tool.start_work': '작업 착수',
@@ -2701,9 +2729,6 @@ export const ko = {
   'notif.empty_action': '받은 요청 보기',
   'reviews.queue.empty_action': '리뷰가 들어오는 방법',
   'help.back_to_index': '매뉴얼 차례로',
-  'settings.tokens.human_only': '사람 전용',
-  'settings.tokens.human_only_title':
-    '사람 전용 권한: 승인과 결정은 사람만 할 수 있어서 토큰에 줄 수 없습니다',
   'settings.tokens.issue': '발급',
   'settings.tokens.issued': '내 토큰 · 모든 조직',
   'settings.tokens.last_host': '마지막 호스트',
@@ -2724,7 +2749,8 @@ export const ko = {
   'scope.desc.spec:evidence': '요구사항에 검증 증적을 붙입니다(CI)',
   'scope.desc.import:write': '기존 문서를 가져옵니다',
   'scope.desc.spec:approve': '에이전트 세션에서 사람이 대답으로 승인한 초안을 승인합니다',
-  'scope.desc.approval:decide': '받은 요청을 결정합니다',
+  'scope.desc.approval:decide': '에이전트 세션에서 사람이 대답한 대로 받은 요청을 결정합니다',
+  'scope.desc.question:answer': '에이전트 세션에서 사람이 고른 답을 질문에 전합니다',
   'settings.tokens.revoke': '폐기',
   'settings.tokens.revoke_done': '토큰을 폐기했습니다. 바로 쓸 수 없게 됩니다.',
   'settings.tokens.edit': '편집',

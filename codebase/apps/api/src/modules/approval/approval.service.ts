@@ -571,6 +571,8 @@ export class ApprovalService {
     projectFilter: SQL,
     /** 유형 필터(2026-10-16 · REQ-API-337) — 비었으면 거르지 않는다 */
     kinds: readonly InboxKind[] = [],
+    /** 질문을 뺀다(REQ-API-361) — `escalation` 필터가 질문도 포함하므로 유형 필터로는 뺄 수 없다 */
+    withoutQuestions = false,
   ): { approvalFrom: SQL; approvalWhere: SQL; questionFrom: SQL; questionWhere: SQL } {
     // **만료는 결정이 아니다**(2026-10-15 · REQ-API-304) — 결재 행에는 결정이 없고, 그 라운드의 만료 이벤트가 사실이다
     const stateFilter =
@@ -628,8 +630,9 @@ export class ApprovalService {
     // `escalation` 이면 사유가 있는 것만이다(카드 모양은 질문 그대로다)
     const approvalKindFilter =
       kinds.length === 0 ? sql`` : sql` AND ${approvalKindSql()} = ANY(${sqlArray(kinds, 'text')})`;
-    const questionKindFilter =
-      kinds.length === 0 || kinds.includes('question')
+    const questionKindFilter = withoutQuestions
+      ? sql` AND false`
+      : kinds.length === 0 || kinds.includes('question')
         ? sql``
         : kinds.includes('escalation')
           ? sql` AND q.escalate IS NOT NULL AND q.escalate <> 'no'`
@@ -737,8 +740,10 @@ export class ApprovalService {
      * 거르지 않는다
      */
     kind?: string | null;
+    /** 에이전트 세션이 사람에게 보여 주려고 읽는가(REQ-API-361) — `approvalsForSession` 만 넘긴다 */
+    viaSessionId?: string | null;
   }): Promise<InboxPage> {
-    assertHuman(input.actor, 'inbox', '/inbox');
+    if (input.viaSessionId == null) assertHuman(input.actor, 'inbox', '/inbox');
     const kinds =
       input.kind == null || input.kind.trim() === ''
         ? []
@@ -856,6 +861,7 @@ export class ApprovalService {
       state,
       projectFilter,
       kinds,
+      input.viaSessionId != null,
     );
 
     const { rows: approvals } = await this.db.execute<Record<string, unknown>>(sql`
@@ -1258,6 +1264,100 @@ export class ApprovalService {
     return approval;
   }
 
+  /**
+   * `nerv_approval_list` — **세션에서 사람에게 보여 줄 결재 카드**(2026-12-24 사람 결정 · REQ-API-361).
+   *
+   * 받은 요청(EP-APR-05)과 같은 목록 · 같은 판정이고 질문만 뺀다(질문은 `nerv_question_list`). REST 의 받은 요청은
+   * 그대로 사람 전용이다. 스펙 카드는 본문 대신 `spec_key` · `version_no` 를 준다 — 원문은 `nerv_spec_get` 으로 읽는다.
+   */
+  async approvalsForSession(input: {
+    actor: Actor;
+    projectId: string;
+    userId: string;
+    sessionId: string;
+    kind?: string | null;
+    cursor?: string | null;
+    limit?: number | null;
+  }): Promise<Omit<InboxPage, 'kind_counts'>> {
+    const { kind_counts: _counts, ...page } = await this.inboxGlobal({
+      actor: input.actor,
+      userId: input.userId,
+      projectId: input.projectId,
+      kind: input.kind ?? null,
+      cursor: input.cursor ?? null,
+      limit: input.limit ?? null,
+      viaSessionId: input.sessionId,
+    });
+    return {
+      ...page,
+      items: page.items.map((card) => ({
+        ...card,
+        web_url: this.specs.inboxUrl(String(card['id'])),
+      })),
+    };
+  }
+
+  /**
+   * `nerv_approval_decide` — **세션에서 사람이 대답한 결정**(2026-12-24 사람 결정 · REQ-API-362).
+   *
+   * 판정은 웹의 결정과 한 벌이다(`decideInTx`). 여기서 더하는 것은 화면이 하던 두 가지다: 스펙 승인에는 본 지문이
+   * 필수이고, 거절 · 코멘트에는 말이 필수다. 결정한 사람은 토큰의 주인이고 그 세션을 거쳤다고 남는다.
+   */
+  async decideForSession(input: {
+    projectId: string;
+    approvalId: string;
+    userId: string;
+    sessionId: string;
+    decision?: string | null;
+    comment?: string | null;
+    seenContentHash?: string | null;
+    resolution?: string | null;
+  }): Promise<DecideResult & { web_url: string }> {
+    const invalid = (field: string, reason: string): NervError =>
+      new NervError(NERV_ERROR.PRECONDITION, msg('error.mcp.invalid_input'), {
+        kind: 'invalid_input',
+        field,
+        reason,
+      });
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(input.approvalId)) {
+      throw invalid('approval_id', 'not_uuid');
+    }
+    // 처분과 결정은 배타다 — 둘 다 오면 어느 쪽이 사람의 대답인지 알 수 없다
+    if ((input.decision == null) === (input.resolution == null)) {
+      throw invalid('decision', 'decision_or_resolution');
+    }
+    // 처분이면 결정 값은 처분에서 따라온다(`decideInTx`) — 자리만 채운다
+    const decision = assertVocab(
+      [input.decision ?? 'comment'],
+      approvalDecision.enumValues,
+      'decision',
+    )[0] as ApprovalDecision;
+    const comment = (input.comment ?? '').trim();
+    if (decision !== 'approve' && comment === '') throw invalid('comment', 'required');
+
+    const decided = await this.events.transact(async (tx, emit) => {
+      if (decision === 'approve' && input.seenContentHash == null) {
+        const { rows } = await tx.execute<{ subject_type: string }>(sql`
+          SELECT subject_type::text AS subject_type FROM approval
+           WHERE id = ${input.approvalId} AND project_id = ${input.projectId}
+        `);
+        if (rows[0]?.subject_type === 'spec_version')
+          throw invalid('seen_content_hash', 'required');
+      }
+      return this.decideInTx(tx, emit, {
+        projectId: input.projectId,
+        approvalId: input.approvalId,
+        userId: input.userId,
+        decision,
+        ...(comment === '' ? {} : { comment }),
+        seenContentHash: input.seenContentHash?.toLowerCase() ?? null,
+        resolution: input.resolution ?? null,
+        viaSessionId: input.sessionId,
+      });
+    });
+    return { ...decided, web_url: this.specs.inboxUrl(input.approvalId) };
+  }
+
   /** 결정 경로가 프로젝트를 스스로 찾을 수 있게 — 전역 라우트는 경로에 프로젝트가 없다. */
   async projectOfApproval(approvalId: string): Promise<string> {
     const { rows } = await this.db.execute<{ project_id: string }>(
@@ -1296,6 +1396,7 @@ export class ApprovalService {
              q.status::text AS status, q.answer_key, q.answer_md, q.asked_at, q.answered_at,
              se.hostname, se.agent_type::text AS agent_type, se.external_session_id,
              u.display_name AS asked_by, t.key AS task_key, s.key AS spec_key,
+             q.agent_session_id AS session_id,
              q.finding_id, q.escalate::text AS escalate,
              extract(epoch FROM (now() - q.asked_at))::int AS waiting_seconds
         FROM question q
@@ -1350,7 +1451,7 @@ export class ApprovalService {
    * 묶는다. 판정(자격 · 지시자≠승인자 · 한 사람 한 번 · stale · 정족수)은 여기 한 벌이다.
    *
    * 사람 전용 게이트는 부르는 쪽이 이미 지났다 — `decide()` 는 사람만, `approveDirect()` 는 사람 또는
-   * 세션에서 사람이 대답한 승인(`viaSessionId`)만 여기 온다.
+   * 세션에서 사람이 대답한 승인(`viaSessionId`), `decideForSession()` 은 세션에서 사람이 대답한 결정만 여기 온다.
    */
   private async decideInTx(
     tx: Parameters<Parameters<NervDb['transaction']>[0]>[0],
@@ -1465,6 +1566,7 @@ export class ApprovalService {
         resolution: escalationResolution,
         comment: (input.comment ?? '').trim(),
         userId: input.userId,
+        viaSessionId: input.viaSessionId ?? null,
       });
     }
 
@@ -1648,6 +1750,8 @@ export class ApprovalService {
       resolution: EscalationResolution;
       comment: string;
       userId: string;
+      /** 세션에서 사람이 대답했으면 그 세션(REQ-API-362) */
+      viaSessionId: string | null;
     },
   ): Promise<void> {
     const { rows } = await tx.execute<{
@@ -1685,8 +1789,8 @@ export class ApprovalService {
       projectId: input.projectId,
       findingId: escalated.finding_id,
       userId: input.userId,
-      sessionId: null,
-      isAgent: false,
+      sessionId: input.viaSessionId,
+      isAgent: input.viaSessionId !== null,
       kind: input.resolution === 'wont_fix' ? 'deferred' : 'dismissed',
       status: input.resolution,
       rationale: input.comment,

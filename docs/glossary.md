@@ -29,7 +29,9 @@ referenced_by:
 
 > **요약** — 이 문서는 NERV 문서 세트·화면 문구·매뉴얼·스킬이 공유하는 **용어의 정본**이다 — 한국어와 영어 둘 다. 표제어 60개에 대해 한국어 채택어·영문·코드 식별자·한 줄 뜻을 정하고, 채택으로 **치환되는 옛 표현**과 그 파급을 함께 적는다. 말투(합쇼체/해라체)의 규칙도 여기에 둔다. 상태값의 목록과 결정 번호(D-01~D-14)·요구사항 번호(FR/NFR)는 여기가 아니라 [1.2 문제 정의와 요구사항](01-problem/pain-points.md)이 정본이고, 이 문서는 그 값들을 **무엇이라 부를지**만 정한다.
 >
-> 문서 버전 v0.39 · 2026-10-17 · HTML 파생본: [glossary.html](html/glossary.html)
+> 문서 버전 v0.40 · 2026-12-24 · HTML 파생본: [glossary.html](html/glossary.html)
+>
+> v0.40 변경(2026-12-24 — 세션에서 결재 · 답변, **사람 결정**): **「권한」 한 칸.** 토큰 권한은 13종이 됐다. `approval:decide`가 옵트인으로 바뀌고 `question:answer`가 생겼다.
 >
 > v0.39 변경(2026-10-17 — 면제 끝내기, **사람 결정**(2026-10-17 — 권장안 A)): **「리뷰 면제」 한 칸.** 면제를 끝내는 새 결정을 「면제 끝내기」(end a waiver)라 부른다 — 지우거나 되감지 않고 그 뒤의 판정이 세지 않게 한다. "취소" · "철회"라고 부르지 않는다([4.4 API](04-mvp/api.md) REQ-API-357)
 
@@ -187,7 +189,7 @@ referenced_by:
 | **프로젝트** | project | `project` | 스펙·작업·리뷰가 사는 단위. 주소의 `slug` 가 이것을 가리킨다 |
 | **역할** | role | `member_role` | 사람이 조직·프로젝트에서 무엇을 할 수 있는지 정하는 여섯 값 — `admin`·`planner`·`designer`·`developer`·`qa`·`viewer` |
 | **소속** ← 스코프 | membership scope | `membership.project_id` | 멤버가 **조직 전체**인지 **특정 프로젝트**인지 — 사람이 어디까지 보이는가 |
-| **권한** ← 스코프 | scope | `AGENT_SCOPES`·`HUMAN_ONLY_SCOPES` | 토큰이 할 수 있는 일. `resource:action` 표기로 11종이고, 그 위에 토큰이 가질 수 없는 **사람 전용 권한** `approval:decide`가 있다. `spec:approve`는 권장 묶음에 없는 옵트인 권한이다(2026-10-11) |
+| **권한** ← 스코프 | scope | `AGENT_SCOPES` | 토큰이 할 수 있는 일. `resource:action` 표기로 13종이다. 사람의 결정을 전하는 셋(`spec:approve` — 2026-10-11 · `approval:decide` · `question:answer` — 2026-12-24)은 권장 묶음에 없는 옵트인 권한이다 |
 | **토큰** | personal access token | `api_token` | 에이전트가 사람을 대신해 들고 다니는 열쇠. 발급 직후 한 번만 원문이 보이고, 역할보다 넓어질 수 없다. 약어 `PAT` 는 명세에서만 쓰고 화면에는 내지 않는다 |
 | **초대** | invitation | `invitation` | 이메일·역할·소속을 정해 만든 링크. 받는 사람이 로그인하면 자동으로 수락된다 |
 

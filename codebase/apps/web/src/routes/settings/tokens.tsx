@@ -3,13 +3,11 @@
 // **원문은 발급 응답에서 한 번만 보인다.** 다시 볼 수 없다는 사실을 화면이 분명히 말해야
 // 하고(그러지 않으면 사람은 창을 닫고 다시 찾는다), 목록에는 prefix 만 남는다.
 //
-// 권한은 **사람 권한의 부분집합**을 넘지 못한다(D-08). 두 종류가 잠긴다.
-//   ① 사람 전용(`approval:decide`) — 누구도 토큰에 실을 수 없다. `spec:approve` 는 2026-10-11 사람 결정으로
-//      옵트인 권한이 됐다 — 세션에서 사람이 대답으로 승인하는 `nerv_spec_approve`(A3)만 본다. 권장 묶음에는 없고,
-//      admin · planner 가 아니면 ②로 잠긴다
-//   ② **내 역할 밖** — 예를 들어 developer 의 `review:resolve`(2026-09-02 사람 결정)
+// 권한은 **사람 권한의 부분집합**을 넘지 못한다(D-08). **내 역할 밖**의 권한은 잠긴다 — 예를 들어 developer 의
+// `review:resolve`(2026-09-02 사람 결정). 사람의 결정을 전하는 셋(`spec:approve` · `approval:decide` ·
+// `question:answer`)은 옵트인이다(2026-10-11 · 2026-12-24 사람 결정) — A3 도구만 보고 권장 묶음에는 없다.
 //
-// ②가 오래 열려 있었다. 발급은 되는데 검증 시점 교집합에서 잘려 **켜 놓고 쓸 수 없는**
+// 역할 밖의 권한이 오래 열려 있었다. 발급은 되는데 검증 시점 교집합에서 잘려 **켜 놓고 쓸 수 없는**
 // 토큰이 나왔고, 사람은 그 이유를 화면 어디에서도 볼 수 없었다. 발급 시점에 잘라 저장하지
 // 않는 것은 그대로 둔다 — 나중에 역할이 넓어지면 이미 발급된 토큰이 그 순간 따라가야 한다.
 // 화면이 말해 주는 것과 저장을 좁히는 것은 다른 일이다.
@@ -507,7 +505,6 @@ function TokenEditor({
           setScopes((prev) => (on ? [...prev, scope] : prev.filter((s) => s !== scope)))
         }
         testId="token-edit-scope"
-        humanOnlyTestId="token-edit-human-only"
       />
       <p className="text-xs text-text-mute">{t('settings.tokens.edit_hint')}</p>
       <div className="flex items-center gap-2">

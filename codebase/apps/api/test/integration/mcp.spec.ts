@@ -181,7 +181,7 @@ describe('E03-S01 게이트웨이 — tools-first (성공 기준 0-8)', () => {
     }
   });
 
-  it('tools/list 가 27종을 노출한다 — MVP 24(P0 8 + P1 16) + 리뷰 3(P2)', async () => {
+  it('tools/list 가 32종을 노출한다 — MVP 24(P0 8 + P1 16) + P2 8(리뷰 3 · 세션 결정 5)', async () => {
     const { body } = await rpc('tools/list');
     const tools = (body['result'] as { tools: { name: string; inputSchema: unknown }[] }).tools;
     // 카탈로그와 MVP 를 섞지 않는다 — 리뷰 수집(FR-09) 2종이 Phase 2 에서 위에 얹혔다.
@@ -191,7 +191,8 @@ describe('E03-S01 게이트웨이 — tools-first (성공 기준 0-8)', () => {
     // (`nerv_spec_attachment_hide` — 시안을 바꾸면 옛 시안을 내린다. 지우는 것은 사람이다).
     // 2026-09-28 — 리뷰가 3(`nerv_finding_list` — 열린 발견을 읽는다. 제출 응답은 수만 준다 · REQ-API-242 · 278)
     // 2026-10-11 — MVP 24(`nerv_spec_approve` — 사람이 세션에서 대답한 승인 · A3 · REQ-API-291)
-    expect(tools).toHaveLength(27);
+    // 2026-12-24 — P2 에 다섯(세션에서 사람이 대답한 결정 · 답 · 제목 — 사람 결정 · REQ-API-361~364)
+    expect(tools).toHaveLength(32);
     expect(tools.map((t) => t.name)).toContain('nerv_spec_approve');
     expect(tools.map((t) => t.name)).toContain('nerv_finding_list');
     expect(tools.map((t) => t.name)).toContain('nerv_spec_attachment_hide');
@@ -210,7 +211,7 @@ describe('E03-S01 게이트웨이 — tools-first (성공 기준 0-8)', () => {
   /**
    * "권한은 도구 표의 '필요 권한' 열과 1:1" 은 **사실이 아니었다**(2026-09-04 실측).
    *
-   * 도구 23종이 쓰는 권한은 일곱이었고(2026-10-11 부터 여덟 — `spec:approve`) 셋(`spec:meta`·`spec:evidence`·`import:write`)은
+   * 도구 23종이 쓰는 권한은 일곱이었다(2026-10-11 부터 여덟, 2026-12-24 부터 열하나). 지금은 둘(`spec:evidence`·`import:write`)이
    * 도구가 없는 REST 축이다. 문서가 그 말을 오래 달고 있었으므로 여기서 사실을 못박는다 —
    * 다음에 어긋나면 문장이 아니라 이 테스트가 먼저 말한다.
    */
@@ -224,8 +225,7 @@ describe('E03-S01 게이트웨이 — tools-first (성공 기준 0-8)', () => {
     const used = new Set(tools.map((t) => String(t._meta?.['nerv/scope'])));
 
     for (const scope of REST_ONLY_SCOPES) expect(used.has(scope)).toBe(false);
-    // 남은 여덟이 도구 27종을 덮는다 — 어휘 11 에서 REST 축 3 을 뺀 수와 정확히 같다(2026-10-11 ·
-    // `spec:approve` 가 옵트인 토큰 권한이 되어 `nerv_spec_approve` 하나가 그것을 본다)
+    // 남은 열하나가 도구 32종을 덮는다 — 어휘 13 에서 REST 축 2 를 뺀 수와 정확히 같다(2026-12-24)
     expect(used.size).toBe(AGENT_SCOPES.length - REST_ONLY_SCOPES.length);
     for (const scope of used) expect(AGENT_SCOPES as readonly string[]).toContain(scope);
   });
@@ -1268,7 +1268,7 @@ describe('E03-S03 스킬이 부르는 인자가 도구에 실재하는가', () =
   const CALL = /`(nerv_[a-z_]+)`\(([^)]*)\)/g;
   const TOKEN = /`([^`]+)`/g;
 
-  it('스킬 7종의 도구 호출 표기를 tools/list 스키마와 대조한다', async () => {
+  it('스킬의 도구 호출 표기를 tools/list 스키마와 대조한다', async () => {
     const { body } = await rpc('tools/list');
     const tools = (
       body['result'] as { tools: { name: string; inputSchema: Record<string, unknown> }[] }

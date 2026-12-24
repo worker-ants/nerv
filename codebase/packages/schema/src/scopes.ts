@@ -2,15 +2,14 @@
 //
 // `resource:action` 표기다. 두 가지가 이 파일의 존재 이유다.
 //
-//   ① **사람 전용 권한은 토큰에 부여 자체가 불가능하다.** `approval:decide` 는 정책이 아니라
-//      **시스템 불변식**이다(agent-integration §6.1 ④). "설정에서 끄면 되는 것"이 아니라 발급
-//      경로에 존재하지 않아야 한다. `spec:approve` 도 오래 이 자리에 있었는데, 2026-10-11 사람
-//      결정으로 **옵트인 토큰 권한**이 됐다 — 에이전트 세션에서 사람이 대답으로 승인하는
-//      `nerv_spec_approve`(A3) 하나만 이 권한을 본다. 권장 묶음에는 넣지 않고, 역할에 그 권한이
-//      없는 사람(admin · planner 밖)의 토큰에서는 검증할 때 교집합으로 빠진다.
-//   ② **MCP 도구 대응이 없는 권한이 셋 있다** — `import:write`(admin 전용 이관 표면) ·
-//      `spec:meta`(EP-SPEC-12·15~17) · `spec:evidence`(EP-REQ-03). 나머지 여덟이 도구 27종을
-//      덮는다. "도구 표와 1:1" 은 그 여덟에 대한 말이고, 이 셋은 REST 축이다(api.md §1.3).
+//   ① **사람의 결정을 전하는 권한은 옵트인이다.** `spec:approve`(2026-10-11) · `approval:decide` ·
+//      `question:answer`(둘 다 2026-12-24 사람 결정)는 권장 묶음에 없고 사람이 직접 켠다. 이 권한을 보는
+//      도구는 모두 A3 라 클라이언트가 호출마다 사람에게 묻고, 역할에 그 권한이 없으면 검증할 때 교집합으로
+//      빠진다. `approval:decide` 는 오래 토큰에 줄 수 없는 권한이었다. 게이트 면제 · 기준선 · 토큰 발급처럼
+//      지금도 사람 전용인 동작은 권한 어휘가 아니라 도메인의 `assertHuman` 이 막는다.
+//   ② **MCP 도구 대응이 없는 권한이 둘 있다** — `import:write`(admin 전용 이관 표면) ·
+//      `spec:evidence`(EP-REQ-03). 나머지 열하나가 도구 32종을 덮는다. "도구 표와 1:1" 은 그 열하나에 대한
+//      말이고, 이 둘은 REST 축이다(api.md §1.3).
 
 /** 토큰에 부여할 수 있는 권한. */
 export const AGENT_SCOPES = [
@@ -19,6 +18,10 @@ export const AGENT_SCOPES = [
   'spec:meta',
   // 옵트인 — 사람이 세션에서 대답으로 승인할 때만 쓴다(nerv_spec_approve · A3). 권장 묶음에 없다
   'spec:approve',
+  // 옵트인 — 받은 요청의 결재 카드를 사람의 대답대로 결정한다(nerv_approval_decide · A3)
+  'approval:decide',
+  // 옵트인 — 질문에 사람이 고른 답을 전한다(nerv_question_answer · A3)
+  'question:answer',
   'task:claim',
   'task:update',
   'review:submit',
@@ -38,7 +41,8 @@ export type AgentScope = (typeof AGENT_SCOPES)[number];
  * 요구하는 `agent-session:launch` 가 없어 설치 4·5단계에서 처음부터 막혔다 — 매뉴얼은 그 함정을
  * 설명하고 있었지만 화면의 기본값은 그대로였다. 역할에 없는 권한은 발급할 때 교집합으로 빠진다.
  * `review:resolve`·`spec:meta`·`spec:evidence`·`import:write` 는 넣지 않는다 — 일부 역할의 일이거나
- * 이관 전용이라 필요한 사람이 직접 고른다.
+ * 이관 전용이라 필요한 사람이 직접 고른다. 사람의 결정을 전하는 셋(`spec:approve`·`approval:decide`·
+ * `question:answer`)도 같다.
  */
 export const AGENT_RECOMMENDED_SCOPES = [
   'spec:read',
@@ -49,36 +53,16 @@ export const AGENT_RECOMMENDED_SCOPES = [
   'agent-session:launch',
 ] as const satisfies readonly AgentScope[];
 
-/**
- * 사람 전용 — 어떤 자율성 레벨에서도 토큰이 가질 수 없다.
- * 카탈로그에 대응 MCP 도구가 **존재하지 않는 것**이 설계다(agent-integration §2.1 원칙 3).
- *
- * `spec:approve` 는 여기 없다(2026-10-11 사람 결정). 결재 카드를 내리는 권한(`approval:decide`)은
- * 그대로 사람 전용이고, 토큰의 `spec:approve` 는 **세션에서 사람이 대답한 승인**을 서버에 전하는
- * 문 하나다 — 그 문은 클라이언트의 승인 창(A3)과 역할(admin · planner)을 함께 지나야 열린다.
- */
-export const HUMAN_ONLY_SCOPES = ['approval:decide'] as const;
-
-export type HumanOnlyScope = (typeof HUMAN_ONLY_SCOPES)[number];
-
 const AGENT_SET: ReadonlySet<string> = new Set(AGENT_SCOPES);
-const HUMAN_SET: ReadonlySet<string> = new Set(HUMAN_ONLY_SCOPES);
 
 export function isAgentScope(value: string): value is AgentScope {
   return AGENT_SET.has(value);
 }
 
-export function isHumanOnlyScope(value: string): value is HumanOnlyScope {
-  return HUMAN_SET.has(value);
-}
-
 /**
- * REST 전용 — MCP 도구 대응이 없다(api.md §1.3).
- *
- * 목록이 `import:write` 하나였던 동안 `spec:meta` 는 어느 쪽에도 없었다 — 도구 24종이
- * 쓰는 권한은 일곱인데 문서는 "도구 표와 1:1" 이라고 적고 있었다(2026-09-04 실측).
+ * REST 전용 — MCP 도구 대응이 없다(api.md §1.3). `spec:meta` 는 2026-12-24 에 도구(`nerv_spec_rename`)가 생겨 빠졌다.
  */
-export const REST_ONLY_SCOPES = ['import:write', 'spec:meta', 'spec:evidence'] as const;
+export const REST_ONLY_SCOPES = ['import:write', 'spec:evidence'] as const;
 
 // ── 역할 → 권한 (api.md §2 전표의 "권한" 열) ────────────────────────────────
 //
@@ -93,8 +77,8 @@ export const REST_ONLY_SCOPES = ['import:write', 'spec:meta', 'spec:evidence'] a
 // 교집합을 낸다). 그래서 역할이 줄면 이미 발급한 토큰에도 바로 반영되고, 역할이 늘어도 토큰에 없던
 // 권한은 생기지 않는다(새로 발급해야 한다).
 
-/** 사람 전용 권한까지 포함한 권한 어휘 — 토큰 부여 가능 여부와는 다른 축이다. */
-export type RoleScope = AgentScope | HumanOnlyScope;
+/** 역할이 허용하는 권한의 어휘 — 토큰에 줄 수 있는 권한과 같다(2026-12-24 부터 사람 전용 권한이 없다). */
+export type RoleScope = AgentScope;
 
 /**
  * 역할이 허용하는 권한. **`viewer` 는 읽기뿐이다.**
@@ -104,7 +88,7 @@ export type RoleScope = AgentScope | HumanOnlyScope;
  * 나중에 조이는 것은 이미 통과하던 요청을 깨는 일이라 더 비싸다.
  */
 export const ROLE_SCOPES: Readonly<Record<string, readonly RoleScope[]>> = {
-  admin: [...AGENT_SCOPES, ...HUMAN_ONLY_SCOPES],
+  admin: [...AGENT_SCOPES],
   // 스펙 계열의 주인 — 메타·기준선·승인이 여기 있다(EP-SPEC-12·15~17 · EP-APR-03)
   planner: [
     'spec:read',
@@ -113,6 +97,7 @@ export const ROLE_SCOPES: Readonly<Record<string, readonly RoleScope[]>> = {
     'spec:meta',
     'spec:approve',
     'approval:decide',
+    'question:answer',
     'task:claim',
     'task:update',
     'review:submit',
@@ -123,6 +108,7 @@ export const ROLE_SCOPES: Readonly<Record<string, readonly RoleScope[]>> = {
     'spec:read',
     'agent-session:launch',
     'spec:draft',
+    'question:answer',
     'task:claim',
     'task:update',
     'review:submit',
@@ -134,6 +120,7 @@ export const ROLE_SCOPES: Readonly<Record<string, readonly RoleScope[]>> = {
     'agent-session:launch',
     'spec:draft',
     'spec:evidence',
+    'question:answer',
     'task:claim',
     'task:update',
     'review:submit',
@@ -143,6 +130,7 @@ export const ROLE_SCOPES: Readonly<Record<string, readonly RoleScope[]>> = {
     'agent-session:launch',
     'spec:draft',
     'spec:evidence',
+    'question:answer',
     'task:claim',
     'task:update',
     'review:submit',

@@ -1,28 +1,28 @@
-# nerv-plugin v0.3.34
+# nerv-plugin v0.3.35
 
 NERV 협업 플랫폼의 Claude Code 플러그인. **정본은 [docs/04-mvp/plugin.md](../../docs/04-mvp/plugin.md)**
 이고, 이 디렉터리는 그 문서 §1~§3 전문의 실물이다 — 두 쪽이 다르면 문서가 옳고 여기가 결함이다.
 
 ## 무엇이 들어 있나
 
-| 경로                                                              | 역할                                                                                                                                           | 정본           |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `.claude-plugin/plugin.json`                                      | 매니페스트                                                                                                                                     | §1.1           |
-| `.claude-plugin/marketplace.json`                                 | 사내 마켓플레이스 등록                                                                                                                         | §1.2 배포 경로 |
-| `hooks/hooks.json`                                                | 훅 이벤트 6종(**기본은 `type:"command"`**) — 세션 시작은 둘                                                                                    | §3.1           |
-| `skills/{next,spec,impl,question,review,mirror,approve}/SKILL.md` | 스킬 7종(`review`는 P2 배포분 · `mirror`는 2026-10-07 · `approve`는 2026-10-11 · `import`는 2026-09-06 제거 — 4.6 §2.5)                        | §2.1~§2.8      |
-| `agents/nerv-spec-writer.md`                                      | 스펙 초안 전용 서브에이전트(코드 쓰기 도구 없음)                                                                                               | §1.1           |
-| `agents/nerv-code-reviewer.md`                                    | 코드 리뷰 서브에이전트 — 종류 `code` 로 직접 제출한다(코드 쓰기 · 처분 도구 없음 · 2026-10-15)                                                 | §1.2           |
-| `agents/nerv-consistency-checker.md`                              | 스펙 ↔ 구현 정합 리뷰 서브에이전트 — 종류 `consistency` 로 직접 제출한다(같은 제한 · 2026-10-15)                                               | §1.2           |
-| `statusline/nerv-statusline.sh`                                   | 클레임·리스·겹침 표시                                                                                                                          | §3.2           |
-| `bin/nerv-hook-forward`                                           | 기본 변형의 훅 전송기 — http 변형도 SessionStart 는 이것을 쓴다                                                                                | §3.1           |
-| `bin/nerv-init`                                                   | 설치 부트스트랩 — 저장소의 설정 세 자리와 AGENTS.md 의 NERV 구역을 만든다(덮지 않는다 · AGENTS.md 는 구역만 바꾼다). `--codex` 는 Codex 온보딩 | §3.7 · §5.3    |
-| `bin/nerv-outbox`                                                 | 오프라인 쓰기 큐(enqueue·flush·kick·status) — 서버가 돌아오면 포워더가 백그라운드로 비운다                                                     | §3.4           |
-| `bin/nerv-mirror`                                                 | 스펙 미러 — 문서 · 첨부를 로컬 폴더에 받는다. 본체는 `skills/mirror/scripts/nerv-mirror.mjs`(의존성 없음)                                      | §2.7           |
-| `hooks/hooks.http.json`                                           | 훅 URL 을 관리형으로 묶을 때의 변형(`type:"http"` · SessionStart 만 command)                                                                   | §3.1           |
-| `codex/config.toml`                                               | Codex 용 MCP 접속 템플릿 · 사용자 설정에 옮길 notify 줄(주석) — 저장소의 파일은 `nerv-init --codex` 가 만든다                                  | §5.2 · §3.7    |
-| `codex/AGENTS.md`                                                 | AGENTS.md 템플릿의 사본 — 정본은 `@nerv/schema` 의 `agents-md.ts`. 서버가 프로젝트마다 채운 본문을 `nerv-init` 이 받는다                       | §5.3           |
-| `managed-settings.example.json`                                   | 조직 관리형 설정 예시(마켓플레이스·허용 도구·관리형 설치 표시 `NERV_MANAGED`)                                                                  | §3.5           |
+| 경로                                                                    | 역할                                                                                                                                           | 정본           |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `.claude-plugin/plugin.json`                                            | 매니페스트                                                                                                                                     | §1.1           |
+| `.claude-plugin/marketplace.json`                                       | 사내 마켓플레이스 등록                                                                                                                         | §1.2 배포 경로 |
+| `hooks/hooks.json`                                                      | 훅 이벤트 6종(**기본은 `type:"command"`**) — 세션 시작은 둘                                                                                    | §3.1           |
+| `skills/{next,spec,impl,question,review,mirror,approve,inbox}/SKILL.md` | 스킬 8종(`review`는 P2 배포분 · `mirror`는 2026-10-07 · `approve`는 2026-10-11 · `inbox`는 2026-12-24 · `import`는 2026-09-06 제거 — 4.6 §2.5) | §2.1~§2.9      |
+| `agents/nerv-spec-writer.md`                                            | 스펙 초안 전용 서브에이전트(코드 쓰기 도구 없음)                                                                                               | §1.1           |
+| `agents/nerv-code-reviewer.md`                                          | 코드 리뷰 서브에이전트 — 종류 `code` 로 직접 제출한다(코드 쓰기 · 처분 도구 없음 · 2026-10-15)                                                 | §1.2           |
+| `agents/nerv-consistency-checker.md`                                    | 스펙 ↔ 구현 정합 리뷰 서브에이전트 — 종류 `consistency` 로 직접 제출한다(같은 제한 · 2026-10-15)                                               | §1.2           |
+| `statusline/nerv-statusline.sh`                                         | 클레임·리스·겹침 표시                                                                                                                          | §3.2           |
+| `bin/nerv-hook-forward`                                                 | 기본 변형의 훅 전송기 — http 변형도 SessionStart 는 이것을 쓴다                                                                                | §3.1           |
+| `bin/nerv-init`                                                         | 설치 부트스트랩 — 저장소의 설정 세 자리와 AGENTS.md 의 NERV 구역을 만든다(덮지 않는다 · AGENTS.md 는 구역만 바꾼다). `--codex` 는 Codex 온보딩 | §3.7 · §5.3    |
+| `bin/nerv-outbox`                                                       | 오프라인 쓰기 큐(enqueue·flush·kick·status) — 서버가 돌아오면 포워더가 백그라운드로 비운다                                                     | §3.4           |
+| `bin/nerv-mirror`                                                       | 스펙 미러 — 문서 · 첨부를 로컬 폴더에 받는다. 본체는 `skills/mirror/scripts/nerv-mirror.mjs`(의존성 없음)                                      | §2.7           |
+| `hooks/hooks.http.json`                                                 | 훅 URL 을 관리형으로 묶을 때의 변형(`type:"http"` · SessionStart 만 command)                                                                   | §3.1           |
+| `codex/config.toml`                                                     | Codex 용 MCP 접속 템플릿 · 사용자 설정에 옮길 notify 줄(주석) — 저장소의 파일은 `nerv-init --codex` 가 만든다                                  | §5.2 · §3.7    |
+| `codex/AGENTS.md`                                                       | AGENTS.md 템플릿의 사본 — 정본은 `@nerv/schema` 의 `agents-md.ts`. 서버가 프로젝트마다 채운 본문을 `nerv-init` 이 받는다                       | §5.3           |
+| `managed-settings.example.json`                                         | 조직 관리형 설정 예시(마켓플레이스·허용 도구·관리형 설치 표시 `NERV_MANAGED`)                                                                  | §3.5           |
 
 **테스트는 이 폴더에 두지 않는다**(2026-10-16 · REQ-PLG-037). 설치하면 이 폴더가 통째로 설치 캐시에 복사된다 —
 Codex 0.162.1 은 `.gitignore` 도 보지 않았다. 문서 대조 · 포워더 · 오프라인 큐 · 미러 테스트는 `../plugin-test/` 에 있다.
@@ -46,12 +46,13 @@ codex plugin add nerv@nerv     # 그다음 Codex 의 /hooks 에서 NERV 훅 여�
   저장소 설정의 `notify` 는 Codex 가 무시한다. 그 줄이 설치 캐시의 포워더를 찾아 `--event notify` 로 보낸다(REQ-PLG-038).
   사용자 설정이라 모든 저장소의 턴에 불리지만 포워더는 NERV 를 설정한 저장소의 턴만 보낸다 — 판정은 `bin/nerv-env.sh` 의
   `nerv_config_root` 이고 훅 · 오프라인 큐 · `nerv-init --check` 도 같은 함수를 쓴다(아래).
-- `/nerv:approve` 는 Codex 에서 쓰지 않는다. 서브에이전트는 Codex 목록에 없다.
+- `/nerv:approve` · `/nerv:inbox` · `/nerv:spec title` 은 Codex 에서 쓰지 않는다. 서브에이전트는 Codex 목록에 없다.
 
 ## 설계에서 물러서지 않는 두 가지
 
-1. **A3 도구는 어느 스킬의 `allowed-tools` 에도 없다.** `nerv_spec_submit_review` 와 `nerv_spec_approve` 가
-   그것이다 — 검토 요청과 세션에서의 승인은 사람이 그 자리에서 허용한다(REQ-PLG-003 · 029). 목록에 넣는
+1. **A3 도구는 어느 스킬의 `allowed-tools` 에도 없다.** 검토 요청(`nerv_spec_submit_review`),
+   세션에서의 승인(`nerv_spec_approve`) · 결재 결정(`nerv_approval_decide`) · 질문 답변(`nerv_question_answer`) ·
+   제목 변경(`nerv_spec_rename`)이다. 사람이 그 자리에서 허용한다(REQ-PLG-003 · 029 · 046). 목록에 넣는
    순간 승인 게이트는 형식이 된다.
 2. **훅은 텔레메트리 평면이다.** 끊겨도 세션은 진행되고 게이트는 서버가 유지한다. 그래서
    `nerv-hook-forward` 는 실패해도 exit 0 이다 — 훅 실패가 세션을 멈추면 텔레메트리가
@@ -120,7 +121,7 @@ http 훅은 포워더를 거치지 않아 막지 못한다 — 그 변형은 관
 
 ```bash
 SRC=/path/to/nerv/codebase/plugin
-for s in next spec impl question review approve; do
+for s in next spec impl question review approve inbox; do
   mkdir -p ".claude/skills/nerv-$s"
   sed -e "1,10s/^name: $s$/name: nerv-$s/" -e 's|/nerv:\([a-z]*\)|/nerv-\1|g' \
     "$SRC/skills/$s/SKILL.md" > ".claude/skills/nerv-$s/SKILL.md"
@@ -138,7 +139,7 @@ done
 항목 수가 같아야 한다.
 
 ```bash
-for s in next spec impl question review approve; do
+for s in next spec impl question review approve inbox; do
   diff -q <(sed -e "1,10s/^name: $s$/name: nerv-$s/" -e 's|/nerv:\([a-z]*\)|/nerv-\1|g' \
     "$SRC/skills/$s/SKILL.md") ".claude/skills/nerv-$s/SKILL.md" >/dev/null \
     && echo "$s ok" || echo "$s OUT OF SYNC"

@@ -171,7 +171,6 @@ export const en = {
   'error.auth.bad_origin':
     'This request came from an origin that is not allowed. Requests that use a sign-in session must come from the NERV app.',
   'error.auth.hook_missing': 'Hook credentials are missing.',
-  'error.auth.human_only_scope': 'Human-only scopes cannot be granted to a token.',
   'error.auth.invalid': 'Invalid credentials.',
   'error.attachment.too_large': 'The file is too large. Attachments can be up to 10MB.',
   'error.attachment.type':
@@ -298,6 +297,9 @@ export const en = {
   'error.question.context_not_found':
     'Could not find {field}. Specify an existing spec, task, or finding.',
   'error.question.not_open': 'That question is not open.',
+  'error.question.answer_required': 'Choose an option or write an answer.',
+  'error.question.unknown_option':
+    'That answer is not one of the options. Send the option text exactly as listed.',
   'error.question.not_owner': 'Only the session that created this question can cancel it.',
   'error.relation.auto_kind':
     'references relations come from links in the body. Ones added by hand are removed on the next save.',
@@ -996,6 +998,23 @@ export const en = {
     'content_hash of the version you showed the person. If the body has changed since, the approval is refused',
   'mcp.arg.baseline_tree':
     'Baseline name. Returns only the documents in that baseline, at their baseline versions (nothing outside it)',
+  'mcp.arg.approval_id': 'The card to decide: items[].id from nerv_approval_list',
+  'mcp.arg.approval_kind': 'Narrow by kind (comma-separated): spec, cr, plan, finding, escalation',
+  'mcp.arg.approval_cursor': 'Next page: next_cursor from the previous response',
+  'mcp.arg.approval_decision':
+    'The decision the person gave: approve, reject or comment. Omit it for escalation cards and send resolution',
+  'mcp.arg.approval_comment':
+    "The person's reason, comment or rationale. Required for reject, comment and resolution",
+  'mcp.arg.approval_seen_hash':
+    'content_hash of the card you showed the person. Required to approve a spec card (subject_type: spec_version). Refused if the body has changed since',
+  'mcp.arg.approval_resolution':
+    'Resolution for an escalation card: fix, wont_fix or dismissed. Only for those cards',
+  'mcp.arg.answer_key': 'The option the person chose, copied exactly from options',
+  'mcp.arg.answer_md':
+    'An answer or note in the words of the person. Required when no option was chosen',
+  'mcp.arg.rename_title': 'The new title, exactly as the person confirmed it',
+  'mcp.arg.seen_title':
+    'The current title you showed the person. Refused if the title has changed since',
   'mcp.arg.baseline':
     'Baseline name. Reads the version of this document pinned in that baseline. Cannot be combined with basis, version or task',
   'mcp.arg.basis':
@@ -1034,10 +1053,12 @@ export const en = {
   'error.review.base_not_commit':
     'base_sha must be a commit SHA (7 to 40 hex characters). Pass the value from git rev-parse, not a branch name.',
   'error.spec.meta_change_not_allowed':
-    "A spec's title, parent, and type can't be changed here. A person changes the document structure on the web. Resend only the body.",
+    "A spec's title, parent, and type can't be changed here. Resend only the body. Once the person confirms a new title, use nerv_spec_rename; a person changes the parent and type on the web.",
   'error.spec.key_taken':
     'A document already uses that key. Read and continue that document instead of creating a new one (restore it if archived).',
   'error.spec.missing_fields': 'A new spec needs key, title and type.',
+  'error.spec.title_changed':
+    'The title changed after it was shown. Check the current title and decide again.',
   'error.spec.no_changes': 'Nothing to change.',
   'error.spec.not_draft': 'Not a draft ({status}).',
   'error.spec.submit_not_author': 'Only the author, a planner or an admin can submit for review.',
@@ -1231,6 +1252,16 @@ export const en = {
   'mcp.tool.request_review': 'Requesting human review once a draft is done',
   'mcp.tool.approve_on_reply':
     'When the person says in this session to approve — submits the draft for review and approves it in one step',
+  'mcp.tool.approval_list':
+    'When the person wants to see or decide inbox requests: reads the approval cards waiting on the token owner (this project only)',
+  'mcp.tool.approval_decide':
+    'When the person has seen a card in this session and answered: sends that decision (approve, reject, comment or resolution)',
+  'mcp.tool.question_list':
+    'When the person wants to see questions waiting for an answer: reads open questions and their options',
+  'mcp.tool.question_answer':
+    'When the person picked an option in this session: sends that answer to the session that asked. Never choose for them',
+  'mcp.tool.spec_rename':
+    'When the person confirmed a new spec title in this session: changes the title only. Body, versions and key stay the same',
   'mcp.tool.session_end': 'Ending a session, switching tasks, stopping',
   'mcp.tool.spec_explore': 'Starting to explore specs',
   'mcp.tool.start_work': 'Starting work',
@@ -2724,9 +2755,6 @@ export const en = {
   'notif.empty_action': 'Go to inbox',
   'reviews.queue.empty_action': 'Where reviews come from',
   'help.back_to_index': 'Back to the manual',
-  'settings.tokens.human_only': 'Human only',
-  'settings.tokens.human_only_title':
-    'Human-only scope: only people can approve and decide, so tokens cannot have it',
   'settings.tokens.issue': 'Issue',
   'settings.tokens.issued': 'My tokens · all organizations',
   'settings.tokens.last_host': 'Last host',
@@ -2749,7 +2777,9 @@ export const en = {
   'scope.desc.spec:evidence': 'Attach verification evidence to requirements (CI)',
   'scope.desc.import:write': 'Import existing documents',
   'scope.desc.spec:approve': 'Approve a draft after the person approves it in the agent session',
-  'scope.desc.approval:decide': 'Decide on inbox requests',
+  'scope.desc.approval:decide':
+    'Decide inbox requests the way the person answered in the agent session',
+  'scope.desc.question:answer': 'Send the answer the person chose in the agent session',
   'settings.tokens.revoke': 'Revoke',
   'settings.tokens.revoke_done': 'Token revoked. It can no longer be used.',
   'settings.tokens.edit': 'Edit',

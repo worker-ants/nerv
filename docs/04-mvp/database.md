@@ -20,7 +20,9 @@ referenced_by:
 
 > **요약** — [3.3 데이터 모델](../03-proposal/data-model.md)이 정의한 엔티티(**도메인 32종** — 2026-09-07 실측)를 Postgres DDL 전문으로 옮긴다. **이 문서의 `CREATE TABLE` 은 44개**다 — 도메인 38 + **부속 6**(better-auth 소유 셋 `auth_session`·`auth_account`·`auth_verification` §2.16 · 재생성 가능한 검색 인덱스 `spec_chunk_embedding` §2.15 · 요청 배관 `idempotency_key` §2.3b · 발송 큐 `email_outbox` §2.17 — 프로젝트에 매이지 않아 `project_id` 가 없고 3.3 의 엔티티 지도에도 없다). 의미(필드가 왜 존재하는가)의 정본은 [data-model.md](../03-proposal/data-model.md)이고, 이 문서는 그 **DDL 표현의 정본**이다 — 테이블·컬럼 이름은 1:1이며, 여기서 다르게 쓰인 이름은 결함이다. 본문은 enum **40종** → 33개 `CREATE TABLE`(FK·CHECK·partial unique 포함) + 검색 인덱스 테이블 1(§2.15 — 엔티티 아님) → 인덱스 → 트리거(approved 본문 불변·updated_at) → `event`·`activity` 월 파티션 순서의 실행 가능한 DDL, `nerv_events` 이벤트 방송 규약(Valkey pub/sub), 예시 데이터 한 벌의 개발 시드, 그리고 마이그레이션 왕복·무결성 테스트의 수용 기준(REQ-DB-*)으로 구성된다. 목표는 하나다 — 이 문서의 SQL을 그대로 실행하면 MVP 스키마가 선다.
 >
-> 문서 버전 v0.87 · 2026-10-17 · HTML 파생본: [database.html](../html/database.html)
+> 문서 버전 v0.88 · 2026-12-24 · HTML 파생본: [database.html](../html/database.html)
+>
+> v0.88 변경(2026-12-24 — 세션에서 결재 · 답변, **사람 결정**): **`agent_token.scopes` 주석 한 곳.** 권한 어휘가 13종이 됐다. 스키마와 마이그레이션은 그대로다.
 >
 > v0.87 변경(2026-10-17 — 면제 끝내기, **사람 결정**(2026-10-17 — 권장안 A)): **REQ-DB-055 신설 · §2.8 `approval` 열 셋과 CHECK 하나 · 마이그레이션 `0061`.** 게이트 면제를 끝낸 새 결정을 결재 행에 남긴다 — `revoked_at` · `revoked_by_user_id` · `revoke_reason` 이 함께 채워지고 면제에만 있다(`approval_revoke_ck`). 행은 지우지 않는다. 있던 행은 셋 다 NULL(끝내지 않음)이라 뜻이 바뀌지 않는다([4.4 API](api.md) REQ-API-357).
 
@@ -358,7 +360,7 @@ CREATE TABLE api_token (
   name         text NOT NULL,                          -- 예: "노트북 Claude Code"
   token_hash   bytea NOT NULL UNIQUE,                  -- 원문 미저장
   prefix       text NOT NULL,                          -- 앞 8자(식별·감사용)
-  scopes       text[] NOT NULL DEFAULT '{}',           -- 'spec:read' 'spec:draft' 'task:claim' … (AGENT_SCOPES 11종)
+  scopes       text[] NOT NULL DEFAULT '{}',           -- 'spec:read' 'spec:draft' 'task:claim' … (AGENT_SCOPES 13종)
   expires_at   timestamptz,
   revoked_at   timestamptz,
   last_used_at timestamptz,
