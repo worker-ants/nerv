@@ -201,8 +201,7 @@ export function TaskBoard(): React.JSX.Element {
   const lanes = [...(showBacklog ? (['backlog'] as const) : []), ...LANES];
 
   // 요약 숫자 — **레인과 같은 쿼리 키를 쓴다.** React Query 가 같은 키를 합쳐 주므로
-  // 레인이 이미 부른 것을 다시 부르지 않는다. 한 페이지를 채웠으면 `+` 를 붙인다:
-  // 그냥 30 이라고 적으면 사람은 그것이 전부라고 읽는다.
+  // 레인이 이미 부른 것을 다시 부르지 않는다. 수는 받은 카드가 아니라 서버가 센 총수다(REQ-WEB-344).
   const inProgress = useTaskLane(proj, id, 'in_progress', filters);
   const ready = useTaskLane(proj, id, 'ready', filters);
   const blocked = useTaskLane(proj, id, 'blocked', filters);
@@ -222,7 +221,7 @@ export function TaskBoard(): React.JSX.Element {
   // **받기 전의 수는 0 이 아니다**(REQ-WEB-294) — 넷이 응답 전에 "0" 이었다. `null` 이면 숫자 자리의 골격이다
   const count = (q: ReturnType<typeof useTaskLane>): string | null => {
     if (q.data === undefined) return null;
-    return `${q.data.items.length}${q.data.next_cursor != null ? '+' : ''}`;
+    return String(q.data.total);
   };
   const summary: SummaryMetric[] = [
     { label: t('tasks.summary.in_progress'), value: count(inProgress), tone: 'progress' },
@@ -251,10 +250,10 @@ export function TaskBoard(): React.JSX.Element {
     if (el instanceof HTMLElement) el.scrollIntoView?.({ block: 'nearest', inline: 'start' });
   };
   const readyEmpty: ReadyEmpty = {
-    blocked: blocked.data?.items.length ?? 0,
+    blocked: blocked.data?.total ?? 0,
     // 수가 0 보다 클 때만 보이므로(받은 뒤다) 빈 글자로 둔다
     blockedLabel: count(blocked) ?? '',
-    backlog: backlog.data?.items.length ?? 0,
+    backlog: backlog.data?.total ?? 0,
     backlogLabel: count(backlog) ?? '',
     onBlocked: () => scrollToLane('blocked'),
     onBacklog: () => {
@@ -627,8 +626,10 @@ function Lane({
   const [cap, setCap] = useState(LANE_CAP);
   const all = query.data?.items ?? [];
   const items = collapsed ? [] : all.slice(0, cap);
+  /** 받아 두고 아직 펼치지 않은 카드 — 0 이면 다음 쪽을 부른다 */
   const hidden = all.length - items.length;
-  const more = query.data?.next_cursor !== null && query.data?.next_cursor !== undefined;
+  /** 화면에 없는 카드 전부 — 아직 받지 않은 것까지 센다(REQ-WEB-344) */
+  const remaining = (query.data?.total ?? 0) - items.length;
 
   // **레인에 배경을 두지 않는다**(시안 대조 2026-08-23). 가라앉은 상자를 다섯 개
   // 세우면 화면이 다시 격자가 되고, 카드에서 걷어낸 테두리가 레인 단위로 되살아난
@@ -664,17 +665,9 @@ function Lane({
           <span className="text-sm font-semibold tracking-heading text-text">
             {t(statusLabelKey('task', lane))}
           </span>
-          {/* 한 페이지를 채웠으면 **뒤에 더 있다**는 뜻이다 — 그냥 30 이라고
-                      적으면 사람은 그것이 전부라고 읽는다 */}
+          {/* 받은 카드 수가 아니라 **이 레인의 총수**다(REQ-WEB-344) — 카드는 30건씩 받는다 */}
           <span className="text-xs tabular-nums text-text-faint">
-            {query.data === undefined ? (
-              <SkeletonText className="w-3" />
-            ) : (
-              <>
-                {all.length}
-                {more ? '+' : ''}
-              </>
-            )}
+            {query.data === undefined ? <SkeletonText className="w-3" /> : query.data.total}
           </span>
           {/* 레인을 접는 유일한 단서다 — 장식 전용 단(ghost)이 아니라 흐린 글자 단(REQ-WEB-234 · REQ-WEB-276) */}
           <span aria-hidden="true" className="ml-auto text-3xs text-text-faint">
@@ -755,7 +748,10 @@ function Lane({
             if (hidden === 0) void query.fetchNextPage();
             setCap(cap + LANE_CAP);
           }}
-          label={hidden > 0 ? t('tasks.lane_more', { count: hidden }) : t('tasks.lane_fetch_more')}
+          label={
+            // 다음 쪽이 있는데 총수가 모자라면(받는 사이 작업이 늘었다) 수를 적지 않는다
+            remaining > 0 ? t('tasks.lane_more', { count: remaining }) : t('tasks.lane_fetch_more')
+          }
           pendingLabel={t('common.loading')}
         />
       )}

@@ -26,7 +26,9 @@ referenced_by:
 
 > **요약** — MVP(Phase 0 PoC + Phase 1)의 구현 백로그를 에픽 14개·스토리 76개로 확정하고 2026-10-15 착수한 Phase 2를 에픽 8개(E15~E22)·스토리 25개로 더한다. [3.7 로드맵](../03-proposal/roadmap.md)의 Phase 배분과 성공 기준(0-1~0-8 · 1-1~1-11)을 그대로 상위 근거로 삼고, 모든 스토리는 근거 문서 링크와 EARS 수용 기준·의존 스토리를 갖는다. Phase 0는 저장소 부트스트랩(E01)부터 spec 임포터 v0(E07 — 프로파일 엔진 · 임포트 API 표면 · CLI)까지, Phase 1은 웹 화면(E08)부터 운영·연동(E14)까지다. 스파이크 5종(실시간 게이트웨이 PoC(WS + SSE · Valkey) · TipTap md 왕복 · drizzle 마이그레이션 파이프라인 · MCP 리비전 병행 서빙 · 임베딩 서빙·하이브리드 검색)과 확인·실측 태스크 2종(운영 Postgres 위치 · 훅 헤더 `${NERV_TOKEN}` 확장)은 E06에 두어 아키텍처 리스크를 첫 2주 안에 태운다. §5는 로드맵 성공 기준을 재현 절차로 바꾼 E2E 수용 시나리오 6종이고 §6은 Phase 2 에픽과 착수 순서(네 묶음)다.
 >
-> 문서 버전 v3.34 · 2026-12-24 · HTML 파생본: [backlog.html](../html/backlog.html)
+> 문서 버전 v3.35 · 2026-12-25 · HTML 파생본: [backlog.html](../html/backlog.html)
+>
+> v3.35 변경(2026-12-25 — 작업 보드 레인의 총수, **사람 결정**): §1.4 셋째 표에 한 줄. 스토리 없는 구현이다. 스토리 수 · `done` 수는 그대로다([4.4 API](api.md) REQ-API-365 · [4.5 화면 명세](screens.md) REQ-WEB-344).
 >
 > v3.34 변경(2026-12-24 — 세션에서 결재 · 답변 · 제목 변경, **사람 결정**): §1.4 셋째 표에 한 줄. 스토리 없는 구현이다. 스토리 수 · `done` 수는 그대로다([4.4 API](api.md) REQ-API-361 ~ 364 · [4.6 플러그인](plugin.md) REQ-PLG-046).
 >
@@ -1054,6 +1056,7 @@ referenced_by:
 | 최근 처리 셋의 폭 | 웹 `components/ui/primitives.tsx`(`EmptyState` 다음 행동 칸 `max-w-full`) · `routes/inbox.tsx`(`RecentDecided` 와 그 목록 `max-w-full`) · L1 `dead-ends.spec.tsx` 하나 | 대기가 비었을 때 보이는 최근 처리 셋이 가장 긴 제목만큼 넓어져 빈 상자 양옆으로 넘쳤다(2026-11-13 · 사람 보고 · [4.5 화면 명세](screens.md) REQ-WEB-342) |
 | 변경 요청 카드의 [검토 요청] | API `approval.service.ts`(`withDriftFindings` — planner 카드에 `escalation_cr_version_id`) · 웹 `features/inbox/escalation-card.tsx`(고친 초안이면 거절 옆 [검토 요청] · EP-SPEC-10) · 문구 `inbox.esc.cr_title` 개정 · `inbox.esc.cr_open_approval` · L1 `escalation-card.spec.tsx` 하나 · L2 `escalation.spec.ts` 한 줄 · 매뉴얼 ko · en(받은 요청) | 구현이 스펙을 바꿔 생긴 카드는 "승인하시겠습니까?" 로 끝났지만 단추는 거절 하나여서 승인하는 방법을 알 수 없었다(2026-12-03 · 사람 보고 · [4.5 화면 명세](screens.md) REQ-WEB-343 · [4.4 API](api.md) REQ-API-360) |
 | 세션에서 결재 · 답변 · 제목 변경 | `@nerv/schema` `scopes.ts`(`approval:decide`를 옵트인 토큰 권한으로 · `question:answer` 신설 · 사람 전용 권한 목록 삭제) · `approval.service.ts`(`approvalsForSession` · `decideForSession` — 웹과 같은 `inboxGlobal` · `decideInTx`) · `question.service.ts`(`answer` — 선택지 대조 · 답을 전한 세션 기록) · `spec.service.ts`(`renameForSession` — 본 제목 대조) · 도구 다섯(`nerv_approval_list` · `nerv_approval_decide` · `nerv_question_list` · `nerv_question_answer` · `nerv_spec_rename`) · 웹 토큰 폼(잠긴 줄 삭제) · 플러그인 0.3.35(`skills/inbox` 신설 · `skills/spec`의 `title`) · L2 `session-decisions.spec.ts`(신설) · 매뉴얼 ko · en(에이전트 연동 · 설치) | 세션에서 할 수 있는 결정이 초안 승인 하나라 결재 카드와 질문은 웹으로 옮겨 가야 답할 수 있었고 제목도 웹에서만 바꿀 수 있었다(2026-12-24 · 사람 요청 · 사람 결정 셋 — 카드 전부 · 프로젝트의 질문 전부 · 권한 둘로 나누기 · [4.4 API](api.md) REQ-API-361 ~ 364 · [4.6 플러그인](plugin.md) REQ-PLG-046) |
+| 작업 보드 레인의 총수 | `task.service.ts`(`list`의 `withTotal` — 첫 쪽에서 목록과 같은 조건으로 센다 · 한 쪽에 다 담기면 세지 않음) · `task.controller.ts` · 웹 `queries.ts`(`useTaskLane`의 `total`) · `features/task-board/board.tsx` · `archived-lane.tsx`(이어 받기) · `task-sheet.tsx`(`j` · `k`에 검색어) · L1 `task-board-lanes` · `board-filters-lanes` · `task-sheet` · L2 `rest-surface.spec.ts` · `mcp.spec.ts` · 매뉴얼 ko · en(작업) | 레인의 건수가 받은 카드 수라 30건을 넘으면 `30+`로만 보였다. 보관함은 50건 뒤를 볼 수 없었다([4.4 API](api.md) REQ-API-365 · [4.5 화면 명세](screens.md) REQ-WEB-344) |
 
 #### 이 절은 언제 갱신되는가
 

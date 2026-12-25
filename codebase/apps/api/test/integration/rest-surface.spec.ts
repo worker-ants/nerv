@@ -908,6 +908,84 @@ describe('작업 목록 검색어 (EP-TASK-01 `q` · REQ-API-295)', () => {
 });
 
 /**
+ * **레인의 총수**(2026-12-25 · REQ-API-365 · 화면 REQ-WEB-344). 보드는 카드를 30건씩 받아서 받은 수로는 레인에 몇 건이
+ * 있는지 알 수 없다. 첫 쪽이 목록과 같은 조건으로 센 `total` 을 함께 준다.
+ */
+describe('작업 목록의 총수 (EP-TASK-01 `total` · REQ-API-365)', () => {
+  interface TaskPage {
+    items: { title: string }[];
+    next_cursor: string | null;
+    total?: number;
+  }
+  const page = async (query: string): Promise<TaskPage> => {
+    const res = await call('GET', `/api/v1/projects/clemvion/tasks?${query}`);
+    expect(res.status).toBe(200);
+    return res.body as unknown as TaskPage;
+  };
+  const add = async (title: string, status: 'backlog' | 'done', doneDaysAgo = 0): Promise<void> => {
+    await pool.query(
+      `INSERT INTO task (id, project_id, key, title, status, goal_md, output_format_md,
+                         tools_sources_md, boundaries_md, spec_impact, done_at)
+       VALUES ($1,$2,$3,$4,$5::task_status,'목표','PR','도구','경계',
+               CASE WHEN $5 = 'done' THEN '{}'::jsonb END,
+               CASE WHEN $5 = 'done' THEN now() - make_interval(days => $6::int) END)`,
+      [newId(), projectId, `CLV-T-${newId().slice(-12)}`, title, status, doneDaysAgo],
+    );
+  };
+
+  it('잘린 첫 쪽은 전부를 센다 — 다음 쪽에는 총수가 없다', async () => {
+    for (let i = 0; i < 5; i += 1) await add(`총수 ${i}`, 'backlog');
+    const first = await page('status=backlog&limit=2');
+    expect(first.items).toHaveLength(2);
+    expect(first.total).toBe(5);
+    const second = await page(
+      `status=backlog&limit=2&cursor=${encodeURIComponent(first.next_cursor!)}`,
+    );
+    expect(second.items).toHaveLength(2);
+    expect(second).not.toHaveProperty('total');
+    // 망가진 커서는 처음부터 보여 준다 — 첫 쪽이므로 총수도 준다
+    expect((await page('status=backlog&limit=2&cursor=%25%25')).total).toBe(5);
+  });
+
+  it('한 쪽에 다 담기면 받은 수가 총수다 — 빈 레인은 0', async () => {
+    await add('하나뿐', 'backlog');
+    expect((await page('status=backlog')).total).toBe(1);
+    expect((await page('status=ready')).total).toBe(0);
+  });
+
+  it('목록과 같은 조건으로 센다 — 검색어 · 지난 완료', async () => {
+    for (const title of ['위젯 하나', '위젯 둘', '위젯 셋', '결제']) await add(title, 'backlog');
+    const q = encodeURIComponent('위젯');
+    expect((await page(`status=backlog&limit=1&q=${q}`)).total).toBe(3);
+
+    for (const days of [0, 1, 30, 40]) await add(`끝난 일 ${days}`, 'done', days);
+    expect((await page('status=done&limit=1')).total).toBe(2);
+    expect((await page('status=done&limit=1&include_archived=true')).total).toBe(4);
+  });
+
+  it('스펙 필터로도 센다 — 다른 스펙의 작업은 빠진다', async () => {
+    const specId = newId();
+    const versionId = newId();
+    await pool.query(
+      `INSERT INTO spec (id, project_id, type, key, title) VALUES ($1,$2,'feature','SPC-TOTAL','총수')`,
+      [specId, projectId],
+    );
+    await pool.query(
+      `INSERT INTO spec_version (id, spec_id, version_no, status, body_md, content_hash, author_user_id)
+       VALUES ($1,$2,1,'approved','# 본문', sha256('total'::bytea), $3)`,
+      [versionId, specId, adminId],
+    );
+    for (let i = 0; i < 4; i += 1) await add(`작업 ${i}`, 'backlog');
+    await pool.query(
+      `UPDATE task SET source_spec_version_id = $2
+        WHERE project_id = $1 AND title IN ('작업 0','작업 1','작업 2')`,
+      [projectId, versionId],
+    );
+    expect((await page('status=backlog&limit=1&spec=SPC-TOTAL')).total).toBe(3);
+  });
+});
+
+/**
  * **코멘트는 참여이고 처분은 권한이다**(2026-10-11 · REQ-API-294 · 사람 결정). 발견 코멘트가 처분과 같은 `review:resolve` 를
  * 요구해 developer · designer 가 자기 코드에 달린 발견에 답하지 못했다. 코멘트는 `review:submit` 으로 낮추고 처분은 그대로
  * 둔다 — 두 축이 갈렸는지는 권한 하나씩만 가진 토큰으로 실제 HTTP 에서 본다.

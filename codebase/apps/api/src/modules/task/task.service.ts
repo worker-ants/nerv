@@ -340,7 +340,12 @@ export class TaskService {
     q?: string | null;
     limit?: number;
     cursor?: string | undefined;
-  }): Promise<{ items: Record<string, unknown>[]; next_cursor: string | null }> {
+    /**
+     * 첫 쪽에 **총수**(`total`)를 함께 준다(REQ-API-365) — 보드의 레인 건수다. REST 목록만 켠다:
+     * `nerv_task_list` 의 응답은 그대로다.
+     */
+    withTotal?: boolean;
+  }): Promise<{ items: Record<string, unknown>[]; next_cursor: string | null; total?: number }> {
     // 모르는 상태는 거절이지 무시가 아니다(§1.4j) — 예전에는 그대로 `::task_status` 로
     // 캐스팅해 **사용자의 오타가 500** 이 됐다(라이브 실측 2026-09-03: `?status=doing`).
     const statuses =
@@ -442,6 +447,8 @@ export class TaskService {
                   OR t.priority > ${afterPriority}::task_priority
                   OR (t.priority = ${afterPriority}::task_priority AND ${tail}))`;
     const limit = pageLimit(input.limit);
+    // 목록과 총수가 **같은 조건**을 쓴다 — 커서(`seek`)만 목록의 것이다
+    const where = sql`t.project_id = ${input.projectId}${statusFilter}${assignee}${agent}${spec}${doneWindow}${archivedFilter}${titleFilter}`;
 
     const { rows } = await this.db.execute<Record<string, unknown>>(sql`
       SELECT t.id, t.key, t.title, t.status::text AS status, t.priority::text AS priority,
@@ -474,11 +481,11 @@ export class TaskService {
    LEFT JOIN spec s ON s.id = sv.spec_id
    LEFT JOIN claim c ON c.task_id = t.id AND c.status = 'active'
    LEFT JOIN agent_session cs ON cs.id = c.agent_session_id
-       WHERE t.project_id = ${input.projectId}${statusFilter}${assignee}${agent}${spec}${doneWindow}${archivedFilter}${titleFilter}${seek}
+       WHERE ${where}${seek}
        ORDER BY t.priority, t.updated_at DESC, t.id
        LIMIT ${limit + 1}
     `);
-    // 한 건 더 받아 "다음이 있나"를 판정한다 — 별도 count 질의를 하지 않으려는 것이다.
+    // 한 건 더 받아 "다음이 있나"를 판정한다 — 총수는 아래에서 필요할 때만 센다.
     const items = rows.slice(0, limit);
     const last = items[items.length - 1];
     const next =
@@ -497,7 +504,18 @@ export class TaskService {
             String(last['id']),
           ])
         : null;
-    return { items, next_cursor: next };
+    // 총수는 **첫 쪽에만** 준다 — 다음 쪽마다 다시 세면 [더 보기]가 같은 값을 되풀이해 센다. 망가진 커서는
+    // 처음부터 보여 주므로 첫 쪽이다. 한 쪽에 다 담겼으면 받은 수가 곧 총수라 세지 않는다(대부분의 레인이 그렇다)
+    const firstPage = !usable || afterPriority === undefined;
+    if (input.withTotal !== true || !firstPage) return { items, next_cursor: next };
+    if (next === null) return { items, next_cursor: next, total: items.length };
+    const { rows: counted } = await this.db.execute<{ total: number }>(sql`
+      SELECT count(*)::int AS total
+        FROM task t
+   LEFT JOIN spec_version sv ON sv.id = t.source_spec_version_id
+       WHERE ${where}
+    `);
+    return { items, next_cursor: next, total: counted[0]?.total ?? items.length };
   }
 
   /** EP-TASK-04 — 위임 명세·활성 클레임·의존·Evidence 전량. */

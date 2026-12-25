@@ -35,7 +35,7 @@ const task = (id: string, status: string): Row => ({
 
 let asked: string[];
 /** 레인별 쪽 — `status` 와 `cursor` 로 고른다 */
-let pages: Record<string, { items: Row[]; next_cursor: string | null }[]>;
+let pages: Record<string, { items: Row[]; next_cursor: string | null; total?: number }[]>;
 
 const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json });
 
@@ -92,7 +92,8 @@ beforeEach(() => {
       }
       if (path === '/projects/clemvion/tasks') {
         const q = new URLSearchParams(u.split('?')[1]);
-        const lane = q.get('status') ?? '';
+        // 보관함은 상태 없이 `archived=only` 로 묻는다
+        const lane = q.get('archived') === 'only' ? 'archived' : (q.get('status') ?? '');
         const list = pages[lane] ?? [{ items: [], next_cursor: null }];
         const cursor = q.get('cursor');
         const index = cursor === null ? 0 : Number(cursor.replace('c', ''));
@@ -206,20 +207,51 @@ describe('제목으로 찾는다 (REQ-WEB-308)', () => {
 });
 
 describe('레인은 한 쪽에서 끝나지 않는다 (WORK-10)', () => {
-  it('받아 둔 카드를 다 펼치면 [더 받아 오기] 가 다음 쪽을 부른다', async () => {
+  it('받아 둔 카드를 다 펼치면 같은 자리의 단추가 다음 쪽을 부른다', async () => {
     pages['ready'] = [
-      { items: [task('r1', 'ready')], next_cursor: 'c1' },
+      { items: [task('r1', 'ready')], next_cursor: 'c1', total: 2 },
       { items: [task('r2', 'ready')], next_cursor: null },
     ];
     renderAt('/p/clemvion/tasks');
     const lane = await screen.findByTestId('column-ready');
     const more = await within(lane).findByTestId('lane-more-ready');
-    expect(more.textContent).toBe('더 불러오기');
+    expect(more.textContent).toBe('+1개 더');
     fireEvent.click(more);
     await waitFor(() => expect(within(lane).getByText('작업 r2')).toBeDefined());
     expect(asked.some((u) => u.includes('status=ready') && u.includes('cursor=c1'))).toBe(true);
     // 마지막 쪽이면 단추도 없다
     expect(within(lane).queryByTestId('lane-more-ready')).toBeNull();
+  });
+
+  it('보관함도 이어 받는다 — 필터를 유지하고 마지막 쪽이면 단추가 없다 (REQ-WEB-344)', async () => {
+    pages['archived'] = [
+      { items: [task('a1', 'backlog')], next_cursor: 'c1', total: 2 },
+      { items: [task('a2', 'backlog')], next_cursor: null },
+    ];
+    renderAt('/p/clemvion/tasks?archived_tasks=1&spec=SPC-CWC-007');
+    const lane = await screen.findByTestId('column-archived');
+    const more = await within(lane).findByTestId('lane-more-archived');
+    expect(more.textContent).toBe('+1개 더');
+    expect(within(lane).getByRole('heading').textContent).toBe('보관함2');
+    fireEvent.click(more);
+    // 갈아 끼우지 않고 이어 붙인다
+    await waitFor(() => expect(within(lane).getAllByTestId('archived-task')).toHaveLength(2));
+    const next = asked.find((u) => u.includes('archived=only') && u.includes('cursor=c1'));
+    expect(next).toContain('spec=SPC-CWC-007');
+    expect(within(lane).queryByTestId('lane-more-archived')).toBeNull();
+  });
+
+  it('요약 숫자와 빈 ready 의 안내도 총수를 쓴다 (REQ-WEB-344)', async () => {
+    pages['ready'] = [{ items: [], next_cursor: null, total: 0 }];
+    pages['blocked'] = [{ items: [task('b1', 'blocked')], next_cursor: 'c1', total: 64 }];
+    renderAt('/p/clemvion/tasks');
+    const link = await screen.findByTestId('ready-empty-blocked');
+    expect(link.textContent).toBe('막힘 64건 보기 ▸');
+    const lane = screen.getByTestId('lane-toggle-blocked');
+    expect(lane.textContent).toBe('막힘64▾');
+    // 요약 줄의 "막힘" 도 같은 수다 — 레인 머리와 안내를 뺀 나머지 자리에서 찾는다
+    const shown = screen.getAllByText('64').filter((el) => !lane.contains(el));
+    expect(shown.length).toBe(1);
   });
 
   it('빈 ready 레인은 막힌 것과 백로그로 이끈다', async () => {
