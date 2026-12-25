@@ -81,10 +81,11 @@ beforeEach(() => {
       const one = /\/tasks\/(CLV-T-[A-Z]+)$/.exec(path);
       if (one !== null) return ok(detail(one[1]!));
       if (path.endsWith('/tasks')) {
-        return ok({
-          items: u.includes('status=in_progress') ? KEYS.map(summary) : [],
-          next_cursor: null,
-        });
+        // 검색어는 서버처럼 제목으로 거른다 — 거르지 않으면 j/k 가 무엇을 훑는지 드러나지 않는다
+        const q = new URLSearchParams(u.split('?')[1]).get('q') ?? '';
+        const found = KEYS.filter((key) => TITLES[key]!.includes(q));
+        const items = u.includes('status=in_progress') ? found.map(summary) : [];
+        return ok({ items, next_cursor: null, total: items.length });
       }
       return ok({ items: [], next_cursor: null, summary: {}, memberships: [], count: 0 });
     }),
@@ -192,5 +193,21 @@ describe('j · k 로 같은 레인을 훑는다', () => {
     expect(history.location.pathname).toBe('/p/clemvion/tasks/CLV-T-CCCCCC');
     fireEvent.keyDown(window, { key: 'k' });
     await waitFor(() => expect(history.location.pathname).toBe('/p/clemvion/tasks/CLV-T-BBBBBB'));
+  });
+
+  it('검색어로 거른 보드에서는 검색 결과만 훑는다 (REQ-WEB-344)', async () => {
+    TITLES['CLV-T-AAAAAA'] = '위젯 첫째';
+    TITLES['CLV-T-CCCCCC'] = '위젯 셋째';
+    try {
+      const history = renderAt(`/p/clemvion/tasks/CLV-T-AAAAAA?q=${encodeURIComponent('위젯')}`);
+      expect((await screen.findByTestId('task-sheet-position')).textContent).toContain('1 / 2');
+      fireEvent.keyDown(window, { key: 'j' });
+      // 사이에 있는 "둘째 일" 은 검색 결과가 아니다
+      await waitFor(() => expect(history.location.pathname).toBe('/p/clemvion/tasks/CLV-T-CCCCCC'));
+      expect(params(history).get('q')).toBe('위젯');
+    } finally {
+      TITLES['CLV-T-AAAAAA'] = '첫째 일';
+      TITLES['CLV-T-CCCCCC'] = '셋째 일';
+    }
   });
 });

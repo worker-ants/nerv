@@ -2160,6 +2160,8 @@ describe('E03-S04 에러 규약 — 구조화 결과', () => {
     const all = await callTool('nerv_task_list', { session_id: boot['session_id'] });
     const keys = (all['items'] as { key: string }[]).map((t) => t.key);
     expect(keys).toEqual(expect.arrayContaining(['TSK-l1', 'TSK-l2']));
+    // 총수는 보드의 것이다(REQ-API-365) — 도구의 응답은 그대로다
+    expect(all).not.toHaveProperty('total');
 
     // 상태로 거른다 — 쉼표 목록이다(REST 질의와 같은 모양)
     const running = await callTool('nerv_task_list', {

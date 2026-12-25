@@ -57,6 +57,8 @@ beforeEach(() => {
           json: async () => ({
             items: Array.from({ length: n }, (_, i) => task(`${status}-${i}`, status)),
             next_cursor: status === 'done' ? 'more' : null,
+            // 서버가 센 총수 — done 은 받은 카드(2)보다 많다(REQ-API-365)
+            total: status === 'done' ? 47 : n,
           }),
         };
       }
@@ -131,11 +133,14 @@ describe('레인 구성 (§2.5)', () => {
     }
   });
 
-  it('한 페이지를 채운 레인은 "+" 로 뒤가 더 있음을 말한다', async () => {
+  it('레인의 건수는 받은 카드 수가 아니라 총수다 (REQ-WEB-344)', async () => {
     await renderBoard();
-    const done = await screen.findByTestId('column-done');
-    // 그냥 2 라고 적으면 사람은 그것이 전부라고 읽는다
-    await waitFor(() => expect(done.textContent).toContain('2+'));
+    // 받은 카드는 둘인데 레인에는 47건이 있다 — "2+" 는 몇 건인지 알려 주지 못했다
+    await waitFor(() =>
+      expect(screen.getByTestId('lane-toggle-done').textContent).toMatch(/완료47▾$/),
+    );
+    // 남은 수도 총수에서 센다 — 받지 않은 45건이 빠지지 않는다
+    expect(screen.getByTestId('lane-more-done').textContent).toBe('+45개 더');
   });
 
   it('blocked 는 **가로줄의 한 레인**이다 — 아래에 두면 스크롤해야 닿는다', async () => {

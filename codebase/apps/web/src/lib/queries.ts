@@ -663,6 +663,13 @@ export function useSpecRelations(
   });
 }
 
+/** EP-TASK-01 의 한 쪽 — `total` 은 첫 쪽에만 온다(REQ-API-365) */
+export interface TaskPage {
+  items: Row[];
+  next_cursor: string | null;
+  total?: number;
+}
+
 /**
  * S4 보드의 **레인 하나**. 레인마다 따로 부르는 이유가 있다.
  *
@@ -685,7 +692,7 @@ export function useTaskLane(
     /** 제목 · 작업 키 부분 일치(REQ-WEB-308) — 판정은 서버다(REQ-API-295) */
     q?: string;
   },
-): UseInfiniteQueryResult<{ items: Row[]; next_cursor: string | null }> {
+): UseInfiniteQueryResult<{ items: Row[]; next_cursor: string | null; total: number }> {
   const refetchInterval = useLivePolling();
   const archived = options?.includeArchived === true;
   const assignee = options?.assignee ?? '';
@@ -711,7 +718,7 @@ export function useTaskLane(
       q,
     ],
     queryFn: ({ pageParam }) =>
-      apiFetch<{ items: Row[]; next_cursor: string | null }>(
+      apiFetch<TaskPage>(
         `/projects/${slug}/tasks?status=${lane}` +
           (archived ? '&include_archived=true' : '') +
           (assignee === '' ? '' : `&assignee=${encodeURIComponent(assignee)}`) +
@@ -728,10 +735,16 @@ export function useTaskLane(
      * done 레인(실측 419건)이나 큰 backlog 에서 31번째부터는 보드로 닿을 길이 없었다. 부르는 쪽
      * (보드·요약·스펙 레일·시트)은 `items` 를 그대로 읽으므로 평탄화는 여기서 한다.
      */
-    select: (data: InfiniteData<{ items: Row[]; next_cursor: string | null }>) => ({
-      items: data.pages.flatMap((page) => page.items),
-      next_cursor: data.pages[data.pages.length - 1]?.next_cursor ?? null,
-    }),
+    select: (data: InfiniteData<TaskPage>) => {
+      const items = data.pages.flatMap((page) => page.items);
+      return {
+        items,
+        next_cursor: data.pages[data.pages.length - 1]?.next_cursor ?? null,
+        // 건수는 **서버가 센 총수**다(REQ-WEB-344) — 첫 쪽에만 온다. 첫 쪽 뒤에 생긴 작업까지 이어 받으면
+        // 받은 카드가 더 많을 수 있어 작은 쪽을 버린다
+        total: Math.max(data.pages[0]?.total ?? 0, items.length),
+      };
+    },
     enabled: projectId !== undefined,
     refetchInterval,
   });

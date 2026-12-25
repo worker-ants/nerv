@@ -44,6 +44,8 @@ export function TaskSheet({
     ...(filters.spec === undefined ? {} : { spec: filters.spec }),
     ...(filters.ai === true ? { ai: true } : {}),
     ...(filters.assignee === undefined ? {} : { assignee: filters.assignee }),
+    // 검색어가 빠지면 키가 보드와 갈라져 j/k 가 검색 결과에 없는 작업으로 넘어간다(REQ-WEB-344)
+    ...(filters.q === undefined ? {} : { q: filters.q }),
     includeArchived: status === 'done' && filters.archived === true,
   });
   const keys = (lane.data?.items ?? []).map((item) => String(item['key']));

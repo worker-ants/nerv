@@ -62,6 +62,8 @@ export class TaskController {
       ...(q === undefined ? {} : { q }),
       ...(limit === undefined ? {} : { limit: Number(limit) }),
       ...(cursor === undefined ? {} : { cursor }),
+      // 레인 상단의 건수(REQ-API-365) — 받은 카드 수가 아니라 조건에 맞는 전부다
+      withTotal: true,
     });
   }
 
